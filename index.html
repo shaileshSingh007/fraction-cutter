@@ -1,0 +1,3696 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Fraction Cutter — Artisan Corridor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;600;700;800&family=Cinzel:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --wood-deep: #24140b;
+    --wood-mid: #4a2a16;
+    --brass-light: #f6dc93;
+    --brass-mid: #d4a148;
+    --brass-dark: #8c5c19;
+    --cream: #fdf7ec;
+    --ink: #2b1a10;
+    --panel-bg: rgba(34, 20, 12, 0.78);
+    --panel-border: rgba(246, 220, 147, 0.34);
+    --diff-easy: #52d18c;
+    --diff-med: #f5b841;
+    --diff-hard: #f05d5e;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 20%, #3a2214 0%, #1c0f08 60%, #100804 100%);
+    font-family: 'Bricolage Grotesque', system-ui, -apple-system, sans-serif;
+    color: var(--cream);
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* Full-screen centered stage */
+  #stage {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #frame {
+    position: relative;
+    height: 100%;
+    aspect-ratio: 9 / 16;
+    max-width: 100%;
+    max-height: 100%;
+    overflow: hidden;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(246, 220, 147, 0.14);
+  }
+
+  canvas#game {
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+    background: transparent;
+  }
+
+  /* Refined artisan wooden/brass frosted plaques (used for bottom dock & modals) */
+  .plaque {
+    background: linear-gradient(165deg, rgba(48, 28, 16, 0.88), rgba(26, 15, 9, 0.92));
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid var(--panel-border);
+    border-radius: 16px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 240, 200, 0.16);
+  }
+
+  /* =========================================================================
+     ENGRAVED WOODEN WALL HEADER & QUESTION ZONE (0% -> 18.6% above brass rod)
+     ========================================================================= */
+  #woodWallHud {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 18.4%;
+    padding: 1.4% 4.2% 1.2%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  /* Engraved carved-into-timber typography utility */
+  .carved {
+    color: #241106;
+    text-shadow:
+      0 1px 0 rgba(242, 198, 134, 0.42),
+      0 -1px 1px rgba(10, 4, 1, 0.72);
+  }
+
+  .carvedGold {
+    color: #f3d285;
+    text-shadow:
+      0 1px 2px rgba(15, 6, 1, 0.92),
+      0 -1px 0 rgba(255, 240, 190, 0.25);
+  }
+
+  #topBar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    padding-bottom: 1.1%;
+    border-bottom: 1.5px solid rgba(22, 10, 3, 0.48);
+    box-shadow: 0 1px 0 rgba(246, 206, 146, 0.18);
+  }
+
+  .statGroup {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    pointer-events: auto;
+  }
+
+  .statItem {
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+    line-height: 1;
+  }
+
+  .statLabel {
+    font-family: 'Cinzel', Georgia, serif;
+    font-size: clamp(8.5px, 2.2vw, 10.5px);
+    font-weight: 800;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: rgba(34, 16, 6, 0.85);
+    text-shadow: 0 1px 0 rgba(245, 202, 140, 0.35);
+  }
+
+  .statVal {
+    font-family: 'Cinzel', Georgia, serif;
+    font-size: clamp(14px, 3.8vw, 18px);
+    font-weight: 900;
+    color: #f5d88e;
+    text-shadow: 0 1.5px 2px rgba(15, 6, 1, 0.9);
+  }
+
+  .statDivider {
+    width: 2px;
+    height: 16px;
+    border-radius: 2px;
+    background: rgba(24, 10, 4, 0.46);
+    box-shadow: 1px 0 0 rgba(246, 206, 146, 0.2);
+  }
+
+  .rightTools {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    pointer-events: auto;
+  }
+
+  /* Engraved Circular Medallions for Difficulty Icon & Sound Toggle */
+  .woodBtn {
+    width: clamp(30px, 8vw, 36px);
+    height: clamp(30px, 8vw, 36px);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    background: linear-gradient(155deg, rgba(24, 11, 4, 0.56), rgba(66, 37, 18, 0.42));
+    border: 1.5px solid rgba(246, 210, 140, 0.32);
+    box-shadow:
+      inset 0 2px 5px rgba(10, 4, 1, 0.65),
+      0 1px 0 rgba(255, 224, 165, 0.22);
+    transition: transform 0.12s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .woodBtn:active {
+    transform: scale(0.92);
+  }
+
+  #diffBadge {
+    width: auto;
+    padding: 0 9px;
+    gap: 5px;
+    border-radius: 999px;
+  }
+
+  .diffPips {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+  }
+
+  .diffPip {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: rgba(255, 240, 210, 0.2);
+    transition: all 0.2s ease;
+  }
+
+  /* Engraved Question Area directly on the wooden wall above the rod */
+  #questionCard {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 2px 4px 0;
+  }
+
+  #questionCard.pop {
+    animation: carvePop 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @keyframes carvePop {
+    0% { transform: scale(0.94); opacity: 0.35; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  .qMetaRow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 2px;
+  }
+
+  .qTag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 1px 8px;
+    border-radius: 999px;
+    font-size: clamp(8px, 2vw, 9.5px);
+    font-weight: 800;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    background: rgba(24, 11, 4, 0.48);
+    color: #f4d388;
+    border: 1px solid rgba(246, 212, 142, 0.28);
+    box-shadow: inset 0 1px 3px rgba(10, 4, 1, 0.65);
+  }
+
+  .qTag.hanging { color: #8ff0bd; border-color: rgba(143, 240, 189, 0.38); }
+  .qTag.drop    { color: #ffb599; border-color: rgba(255, 181, 153, 0.38); }
+  .qTag.ratio   { color: #a9d3ff; border-color: rgba(169, 211, 255, 0.38); }
+  .qTag.equal   { color: #e2bdff; border-color: rgba(226, 189, 255, 0.38); }
+  .qTag.recipe  { color: #ffe08a; border-color: rgba(255, 224, 138, 0.42); }
+  .qTag.geom    { color: #ffafd2; border-color: rgba(255, 175, 210, 0.38); }
+
+  .qCutsPill {
+    font-size: clamp(8.5px, 2vw, 9.5px);
+    font-weight: 700;
+    color: rgba(252, 232, 195, 0.85);
+    background: rgba(24, 11, 4, 0.42);
+    padding: 1px 8px;
+    border-radius: 999px;
+    box-shadow: inset 0 1px 2px rgba(10, 4, 1, 0.6);
+  }
+
+  #instrText {
+    font-family: 'Cinzel', Georgia, serif;
+    font-size: clamp(15px, 4.3vw, 21px);
+    font-weight: 800;
+    color: #210e04;
+    line-height: 1.15;
+    letter-spacing: 0.4px;
+    text-shadow:
+      0 1px 0 rgba(246, 206, 145, 0.45),
+      0 -1px 1px rgba(12, 5, 1, 0.72);
+  }
+
+  #instrText .hl {
+    color: #fae19e;
+    font-family: 'Bricolage Grotesque', sans-serif;
+    font-weight: 800;
+    text-shadow:
+      0 1.5px 2px rgba(18, 8, 2, 0.95),
+      0 0 10px rgba(246, 210, 120, 0.28);
+  }
+
+  #instrSub {
+    font-size: clamp(9.5px, 2.5vw, 11.5px);
+    font-weight: 600;
+    color: rgba(248, 222, 178, 0.82);
+    text-shadow: 0 1px 2px rgba(16, 7, 2, 0.8);
+    margin-top: 2px;
+    line-height: 1.2;
+  }
+
+  /* Subtle floating toast for quick hints */
+  #toast {
+    position: absolute;
+    bottom: 112px;
+    left: 50%;
+    transform: translateX(-50%) translateY(10px);
+    padding: 7px 14px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--cream);
+    background: rgba(34, 20, 12, 0.92);
+    border: 1px solid rgba(246, 220, 147, 0.45);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s ease, transform 0.22s ease;
+    z-index: 25;
+    white-space: nowrap;
+  }
+
+  #toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* Shared interactive button styling */
+  .btn {
+    pointer-events: auto;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-weight: 700;
+    border: none;
+    outline: none;
+    transition: transform 0.1s ease, filter 0.15s ease, box-shadow 0.2s ease;
+  }
+
+  .btn:active {
+    transform: scale(0.94);
+    filter: brightness(1.12);
+  }
+
+  .btn.disabled {
+    opacity: 0.42;
+    pointer-events: none;
+  }
+
+  /* Bottom Controls Dock */
+  #bottomDock {
+    position: absolute;
+    left: 14px;
+    right: 14px;
+    bottom: 18px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    pointer-events: none;
+    z-index: 12;
+  }
+
+  .actionStack {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    pointer-events: auto;
+  }
+
+  .dockBtn {
+    padding: 9px 14px;
+    font-family: 'Bricolage Grotesque', sans-serif;
+    font-size: clamp(11px, 2.9vw, 13px);
+    color: var(--cream);
+    border-radius: 13px;
+  }
+
+  #validateBtn {
+    width: clamp(74px, 21vw, 94px);
+    height: clamp(74px, 21vw, 94px);
+    border-radius: 50%;
+    flex-direction: column;
+    gap: 2px;
+    font-family: 'Cinzel', Georgia, serif;
+    font-size: clamp(10px, 2.7vw, 12px);
+    font-weight: 800;
+    letter-spacing: 0.8px;
+    color: #311705;
+    background: radial-gradient(circle at 35% 28%, #fff1bf, #e6aa46 56%, #a86619 100%);
+    border: 2px solid rgba(255, 245, 210, 0.72);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.48), 0 0 0 3px rgba(212, 161, 72, 0.22);
+  }
+
+  #validateBtn.ready {
+    box-shadow: 0 10px 28px rgba(230, 170, 70, 0.55), 0 0 0 4px rgba(250, 226, 156, 0.35);
+    animation: pulseBrass 2s ease-in-out infinite;
+  }
+
+  @keyframes pulseBrass {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.045); }
+  }
+
+  /* =========================================================================
+     TRANSPARENT ANIMATED GRAPHICAL RESULT POPUP (Main Game Stays Visible!)
+     ========================================================================= */
+  #resultOverlay {
+    position: absolute;
+    inset: 0;
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+    background: transparent;
+    pointer-events: none;
+    z-index: 30;
+    padding: 14px 12px 18px;
+  }
+
+  #resultCard {
+    pointer-events: auto;
+    width: 100%;
+    max-width: 380px;
+    padding: 14px 16px 14px;
+    text-align: center;
+    background: linear-gradient(170deg, rgba(46, 26, 14, 0.92), rgba(24, 13, 7, 0.94));
+    border: 1.5px solid rgba(246, 220, 147, 0.46);
+    border-radius: 22px;
+    box-shadow:
+      0 18px 42px rgba(0, 0, 0, 0.52),
+      inset 0 1px 0 rgba(255, 240, 200, 0.22);
+    animation: resultSlideUp 0.44s cubic-bezier(0.18, 1.12, 0.32, 1);
+  }
+
+  @keyframes resultSlideUp {
+    0% { transform: translateY(72px) scale(0.88); opacity: 0; }
+    100% { transform: translateY(0) scale(1); opacity: 1; }
+  }
+
+  .resTopRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+
+  #resultStars {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .starPop {
+    animation: starBurst 0.5s cubic-bezier(0.2, 1.35, 0.35, 1) both;
+  }
+
+  @keyframes starBurst {
+    0% { transform: scale(0) rotate(-35deg); opacity: 0; }
+    70% { transform: scale(1.22) rotate(6deg); opacity: 1; }
+    100% { transform: scale(1) rotate(0deg); opacity: 1; }
+  }
+
+  #resultTitleWrap {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  #resultTitle {
+    font-family: 'Cinzel', Georgia, serif;
+    font-size: 19px;
+    font-weight: 800;
+    margin: 0;
+    letter-spacing: 0.4px;
+  }
+
+  #resultPoints {
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    background: rgba(246, 220, 147, 0.18);
+    color: var(--brass-light);
+    border: 1px solid rgba(246, 220, 147, 0.4);
+  }
+
+  /* Graphical Comparison Visualizer */
+  #resultVisual {
+    background: rgba(14, 7, 3, 0.45);
+    border: 1px solid rgba(246, 220, 147, 0.18);
+    border-radius: 14px;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+  }
+
+  .visRow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 5px 0;
+  }
+
+  .visRowIcon {
+    width: 24px;
+    height: 24px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--brass-light);
+    flex-shrink: 0;
+  }
+
+  .visTrack {
+    position: relative;
+    flex: 1;
+    height: 24px;
+    border-radius: 8px;
+    overflow: hidden;
+    display: flex;
+    gap: 2px;
+    background: rgba(255, 255, 255, 0.06);
+    padding: 2px;
+  }
+
+  .visSeg {
+    height: 100%;
+    border-radius: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    font-weight: 800;
+    color: #1f1006;
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
+    overflow: hidden;
+    white-space: nowrap;
+    transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .visSeg.targetSeg {
+    background: linear-gradient(180deg, rgba(246, 220, 147, 0.85), rgba(204, 154, 66, 0.85));
+  }
+
+  .visSeg.hangDot::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #fff7d6;
+    border: 1.5px solid #2b1407;
+    margin-right: 3px;
+    flex-shrink: 0;
+  }
+
+  /* Precision Tolerance Meter (for Hanging & Drop questions) */
+  .meterWrap {
+    position: relative;
+    padding: 18px 2px 16px;
+  }
+
+  .meterTrack {
+    position: relative;
+    height: 16px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    overflow: visible;
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.45);
+  }
+
+  .meterFill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    border-radius: 999px;
+    transition: width 0.55s cubic-bezier(0.2, 1, 0.3, 1);
+  }
+
+  .meterZone {
+    position: absolute;
+    top: -3px;
+    bottom: -3px;
+    border-radius: 6px;
+    background: rgba(82, 209, 140, 0.28);
+    border: 1.5px solid rgba(114, 232, 165, 0.78);
+    pointer-events: none;
+  }
+
+  .meterTargetPin {
+    position: absolute;
+    top: -19px;
+    transform: translateX(-50%);
+    font-size: 10px;
+    font-weight: 800;
+    color: #9ff2c8;
+    white-space: nowrap;
+  }
+
+  .meterTargetPin::after {
+    content: '';
+    display: block;
+    width: 2px;
+    height: 22px;
+    margin: 1px auto 0;
+    background: #9ff2c8;
+  }
+
+  .meterActualPin {
+    position: absolute;
+    bottom: -18px;
+    transform: translateX(-50%);
+    font-size: 10.5px;
+    font-weight: 800;
+    color: #fff6dc;
+    white-space: nowrap;
+  }
+
+  .meterActualDot {
+    position: absolute;
+    top: 50%;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    background: #fff9e6;
+    border: 3px solid #2b1407;
+    box-shadow: 0 0 10px rgba(255, 230, 140, 0.8);
+  }
+
+  .resultActions {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+  }
+
+  .primaryBtn {
+    padding: 11px 22px;
+    border-radius: 999px;
+    font-family: 'Bricolage Grotesque', sans-serif;
+    font-size: 13.5px;
+    font-weight: 800;
+    color: #2f1705;
+    background: linear-gradient(160deg, #fae29c, #df9c38);
+    border: 1.5px solid rgba(255, 248, 220, 0.75);
+    box-shadow: 0 8px 20px rgba(212, 161, 72, 0.35);
+  }
+
+  .secondaryBtn {
+    padding: 11px 18px;
+    border-radius: 999px;
+    font-family: 'Bricolage Grotesque', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--cream);
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(246, 220, 147, 0.3);
+  }
+
+  /* Start Screen Overlay & Single Draggable Difficulty Range Bar */
+  #startOverlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at 50% 30%, rgba(44, 25, 14, 0.72), rgba(16, 8, 4, 0.88));
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    z-index: 40;
+    padding: 24px;
+  }
+
+  .startCard {
+    width: 100%;
+    max-width: 344px;
+    padding: 24px 22px;
+    text-align: center;
+  }
+
+  .brandEmblem {
+    width: 58px;
+    height: 58px;
+    margin: 0 auto 12px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #fff0bd, #d69435);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 8px 24px rgba(212, 161, 72, 0.4);
+    color: #361b08;
+  }
+
+  .startCard h1 {
+    font-family: 'Cinzel', Georgia, serif;
+    font-size: 27px;
+    font-weight: 800;
+    letter-spacing: 0.8px;
+    margin: 0 0 6px;
+    background: linear-gradient(120deg, #fff5d6, #f0c26b, #ffe7aa);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .startSubtitle {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: rgba(246, 220, 147, 0.72);
+    margin-bottom: 12px;
+  }
+
+  .startCard p {
+    font-size: 13px;
+    color: rgba(253, 247, 236, 0.84);
+    line-height: 1.5;
+    margin: 0 0 18px;
+  }
+
+  /* Draggable Single Difficulty Range Bar */
+  .diffSliderBox {
+    background: rgba(16, 8, 3, 0.48);
+    border: 1px solid rgba(246, 220, 147, 0.22);
+    border-radius: 16px;
+    padding: 14px 16px 12px;
+    margin-bottom: 20px;
+  }
+
+  .diffIconsRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+
+  .diffStopIcon {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    opacity: 0.42;
+    transform: scale(0.9);
+    transition: all 0.2s cubic-bezier(0.2, 1, 0.3, 1);
+  }
+
+  .diffStopIcon.active {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+
+  .diffStopBadge {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid currentColor;
+    background: rgba(255, 255, 255, 0.06);
+  }
+
+  .diffStopIcon.active .diffStopBadge {
+    box-shadow: 0 0 14px currentColor;
+    background: rgba(255, 255, 255, 0.14);
+  }
+
+  #diffRange {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 12px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--diff-easy) 0%, var(--diff-med) 50%, var(--diff-hard) 100%);
+    outline: none;
+    cursor: pointer;
+    box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.55), 0 1px 0 rgba(255, 235, 185, 0.2);
+  }
+
+  #diffRange::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #fff6d1, #e5b24f 62%, #9a6016 100%);
+    border: 3px solid var(--thumb-ring, #f5b841);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55), 0 0 12px var(--thumb-ring, #f5b841);
+    cursor: grab;
+    transition: transform 0.15s ease, border-color 0.2s ease;
+  }
+
+  #diffRange::-webkit-slider-thumb:active {
+    transform: scale(1.14);
+    cursor: grabbing;
+  }
+
+  #diffRange::-moz-range-thumb {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #fff6d1, #e5b24f 62%, #9a6016 100%);
+    border: 3px solid var(--thumb-ring, #f5b841);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55), 0 0 12px var(--thumb-ring, #f5b841);
+    cursor: grab;
+  }
+
+  .diffVisualMeta {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 10px;
+    min-height: 22px;
+  }
+
+  .diffShapePreview {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(246, 220, 147, 0.22);
+    color: var(--cream);
+  }
+
+  #playBtn {
+    width: 100%;
+    padding: 14px 28px;
+    font-size: 15px;
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="frame">
+    <canvas id="game"></canvas>
+
+    <!-- Engraved Wooden Wall HUD (Lives directly on the wooden fascia above the brass rod) -->
+    <div id="woodWallHud">
+      <div id="topBar">
+        <div class="statGroup">
+          <div class="statItem">
+            <span class="statLabel">Station</span>
+            <span class="statVal" id="lvlNum">1</span>
+          </div>
+          <div class="statDivider"></div>
+          <div class="statItem">
+            <span class="statLabel">Score</span>
+            <span class="statVal" id="scoreNum">0</span>
+          </div>
+        </div>
+
+        <div class="rightTools">
+          <!-- Graphical Color-Coded Difficulty Emblem (Tap to cycle Easy/Medium/Hard) -->
+          <div id="diffBadge" class="woodBtn" title="Tap to change difficulty" aria-label="Difficulty level">
+            <span id="diffIconHost"></span>
+            <span class="diffPips" id="diffPips">
+              <span class="diffPip"></span>
+              <span class="diffPip"></span>
+              <span class="diffPip"></span>
+            </span>
+          </div>
+          <div id="soundBtn" class="woodBtn" title="Toggle Sound" aria-label="Toggle Sound" style="color:#f3d285;">
+            <!-- Sound On SVG -->
+            <svg id="soundOnIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+            </svg>
+            <!-- Sound Off SVG -->
+            <svg id="soundOffIcon" style="display:none" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <line x1="23" y1="9" x2="17" y2="15"></line>
+              <line x1="17" y1="9" x2="23" y2="15"></line>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Engraved Question Text -->
+      <div id="questionCard">
+        <div class="qMetaRow">
+          <span class="qTag" id="qTag">FRACTION</span>
+          <span class="qCutsPill" id="cutsPill">Pieces: 1</span>
+        </div>
+        <div id="instrText">Get Ready</div>
+        <div id="instrSub">Drag across a plate to slice only that piece</div>
+      </div>
+    </div>
+
+    <!-- Floating Feedback Toast -->
+    <div id="toast"></div>
+
+    <!-- Bottom Controls Dock -->
+    <div id="bottomDock">
+      <div class="actionStack">
+        <button id="undoBtn" class="btn dockBtn plaque" type="button">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 7v6h6"></path>
+            <path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"></path>
+          </svg>
+          Undo
+        </button>
+        <button id="restartBtn" class="btn dockBtn plaque" type="button">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"></path>
+            <path d="M21 3v5h-5"></path>
+          </svg>
+          Reset
+        </button>
+      </div>
+
+      <button id="validateBtn" class="btn" type="button">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+        CHECK
+      </button>
+    </div>
+
+    <!-- Transparent Animated Graphical Result Card (Main Game Remains Fully Visible!) -->
+    <div id="resultOverlay">
+      <div id="resultCard">
+        <div class="resTopRow">
+          <div id="resultStars"></div>
+          <div id="resultTitleWrap">
+            <h2 id="resultTitle">Masterful!</h2>
+            <span id="resultPoints">+120</span>
+          </div>
+        </div>
+        <div id="resultVisual"></div>
+        <div class="resultActions">
+          <button id="retryBtn" class="btn secondaryBtn" type="button" style="display:none">↺ Retry</button>
+          <button id="continueBtn" class="btn primaryBtn" type="button">Next Station ➜</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Welcome / Start Overlay with Single Draggable Difficulty Range Bar -->
+    <div id="startOverlay">
+      <div class="startCard plaque">
+        <div class="brandEmblem">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"></circle>
+            <line x1="4.5" y1="19.5" x2="19.5" y2="4.5"></line>
+            <path d="M12 3v9h9"></path>
+          </svg>
+        </div>
+        <h1>Fraction Cutter</h1>
+        <div class="startSubtitle">Artisan Corridor Edition</div>
+        <p>Slice the hanging ceramic plates down an infinite sunlit corridor. Drag the dial below to choose shape &amp; puzzle complexity.</p>
+
+        <!-- Single Draggable Difficulty Range Bar (Easy -> Medium -> Hard) -->
+        <div class="diffSliderBox">
+          <div class="diffIconsRow" id="diffIconsRow">
+            <div class="diffStopIcon" data-d="0" style="color:var(--diff-easy)" title="Easy">
+              <div class="diffStopBadge" id="stopIcon0"></div>
+            </div>
+            <div class="diffStopIcon active" data-d="1" style="color:var(--diff-med)" title="Medium">
+              <div class="diffStopBadge" id="stopIcon1"></div>
+            </div>
+            <div class="diffStopIcon" data-d="2" style="color:var(--diff-hard)" title="Hard">
+              <div class="diffStopBadge" id="stopIcon2"></div>
+            </div>
+          </div>
+          <input type="range" id="diffRange" min="0" max="2" step="1" value="1" aria-label="Difficulty level slider">
+          <div class="diffVisualMeta" id="diffVisualMeta"></div>
+        </div>
+
+        <button id="playBtn" class="btn primaryBtn" type="button">Enter Corridor</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  "use strict";
+
+  // =========================================================================
+  // 1. CANVAS & VIRTUAL COORDINATE SETUP (Responsive HiDPI)
+  // =========================================================================
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+
+  // Logical coordinate system for deterministic physics and layout
+  const W = 720;
+  const H = 1280;
+  const RAIL_Y = 248;          // Overhead brass hanger track right below the engraved wooden fascia wall
+  const FLOOR_Y = H - 188;     // Wooden corridor floor surface (1092)
+  const STATION_SPACING = 760; // Horizontal spacing between stations in the infinite corridor
+  const PLATE_DEPTH_X = 4;     // 3D plate extrusion offset X
+  const PLATE_DEPTH_Y = 14;    // 3D plate extrusion offset Y
+
+  let dpr = 1;
+  function resizeCanvas() {
+    const rect = canvas.getBoundingClientRect();
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  // =========================================================================
+  // 2. PROCEDURAL WEB AUDIO ENGINE (Zero External Dependencies)
+  // =========================================================================
+  class SoundEngine {
+    constructor() {
+      this.enabled = true;
+      this.ctx = null;
+    }
+    unlock() {
+      try {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      } catch (e) { /* Ignore audio restrictions */ }
+    }
+    toggle() {
+      this.enabled = !this.enabled;
+      document.getElementById('soundOnIcon').style.display = this.enabled ? 'block' : 'none';
+      document.getElementById('soundOffIcon').style.display = this.enabled ? 'none' : 'block';
+    }
+    playSlice() {
+      if (!this.enabled || !this.ctx) return;
+      try {
+        const now = this.ctx.currentTime;
+        // Crisp filtered noise swish
+        const bufSize = Math.floor(this.ctx.sampleRate * 0.14);
+        const buf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < bufSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufSize, 1.8);
+        }
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buf;
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(1600, now);
+        filter.frequency.exponentialRampToValueAtTime(4200, now + 0.09);
+        filter.Q.value = 1.6;
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.22, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        noise.start(now);
+
+        // Clean ceramic/enamel clink
+        const osc = this.ctx.createOscillator();
+        const og = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(920, now);
+        osc.frequency.exponentialRampToValueAtTime(420, now + 0.08);
+        og.gain.setValueAtTime(0.14, now);
+        og.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
+        osc.connect(og);
+        og.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.09);
+      } catch (e) {}
+    }
+    playThud(intensity = 0.6) {
+      if (!this.enabled || !this.ctx) return;
+      try {
+        const now = this.ctx.currentTime;
+        const vol = Math.min(0.2, Math.max(0.03, intensity * 0.16));
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(175 + Math.random() * 40, now);
+        osc.frequency.exponentialRampToValueAtTime(62, now + 0.09);
+        g.gain.setValueAtTime(vol, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+        osc.connect(g);
+        g.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.11);
+      } catch (e) {}
+    }
+    playSuccess(isPerfect) {
+      if (!this.enabled || !this.ctx) return;
+      try {
+        const now = this.ctx.currentTime;
+        const notes = isPerfect ? [523.25, 659.25, 783.99, 1046.5, 1318.5] : [440, 554.37, 659.25, 880];
+        notes.forEach((freq, idx) => {
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'triangle';
+          const t = now + idx * 0.065;
+          osc.frequency.setValueAtTime(freq, t);
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.linearRampToValueAtTime(0.13, t + 0.015);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.42);
+          osc.connect(g);
+          g.connect(this.ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.45);
+        });
+      } catch (e) {}
+    }
+    playFail() {
+      if (!this.enabled || !this.ctx) return;
+      try {
+        const now = this.ctx.currentTime;
+        [290, 220].forEach((freq, idx) => {
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'sine';
+          const t = now + idx * 0.12;
+          osc.frequency.setValueAtTime(freq, t);
+          osc.frequency.exponentialRampToValueAtTime(freq * 0.88, t + 0.18);
+          g.gain.setValueAtTime(0.11, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+          osc.connect(g);
+          g.connect(this.ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.22);
+        });
+      } catch (e) {}
+    }
+    playGlide() {
+      if (!this.enabled || !this.ctx) return;
+      try {
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(210, now);
+        osc.frequency.exponentialRampToValueAtTime(340, now + 0.25);
+        osc.frequency.exponentialRampToValueAtTime(240, now + 0.55);
+        g.gain.setValueAtTime(0.001, now);
+        g.gain.linearRampToValueAtTime(0.045, now + 0.15);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+        osc.connect(g);
+        g.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.62);
+      } catch (e) {}
+    }
+  }
+  const sfx = new SoundEngine();
+
+  // =========================================================================
+  // 3. COLOR & GEOMETRY MATH HELPERS
+  // =========================================================================
+  function shadeHex(hex, percent) {
+    const num = parseInt(hex.replace('#', ''), 16);
+    const r = Math.min(255, Math.max(0, Math.round(((num >> 16) & 255) * (1 + percent))));
+    const g = Math.min(255, Math.max(0, Math.round(((num >> 8) & 255) * (1 + percent))));
+    const b = Math.min(255, Math.max(0, Math.round((num & 255) * (1 + percent))));
+    return `rgb(${r},${g},${b})`;
+  }
+
+  function polySignedArea(pts) {
+    let a = 0;
+    for (let i = 0; i < pts.length; i++) {
+      const p1 = pts[i], p2 = pts[(i + 1) % pts.length];
+      a += p1.x * p2.y - p2.x * p1.y;
+    }
+    return a * 0.5;
+  }
+
+  function polyArea(pts) {
+    return Math.abs(polySignedArea(pts));
+  }
+
+  function ensurePositiveWinding(pts) {
+    return polySignedArea(pts) < 0 ? pts.slice().reverse() : pts.slice();
+  }
+
+  function polyCentroid(pts) {
+    let area = 0, cx = 0, cy = 0;
+    for (let i = 0; i < pts.length; i++) {
+      const p1 = pts[i], p2 = pts[(i + 1) % pts.length];
+      const cross = p1.x * p2.y - p2.x * p1.y;
+      area += cross;
+      cx += (p1.x + p2.x) * cross;
+      cy += (p1.y + p2.y) * cross;
+    }
+    area *= 0.5;
+    const b = polyBounds(pts);
+    if (Math.abs(area) < 1e-4) {
+      return { x: (b.minX + b.maxX) * 0.5, y: (b.minY + b.maxY) * 0.5 };
+    }
+    const res = { x: cx / (6 * area), y: cy / (6 * area) };
+    // Defensive guard: if degenerate winding ever pushes centroid outside bounds, use bbox center
+    if (res.x < b.minX || res.x > b.maxX || res.y < b.minY || res.y > b.maxY) {
+      return { x: (b.minX + b.maxX) * 0.5, y: (b.minY + b.maxY) * 0.5 };
+    }
+    return res;
+  }
+
+  function polyBounds(pts) {
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (const p of pts) {
+      if (p.x < minX) minX = p.x;
+      if (p.x > maxX) maxX = p.x;
+      if (p.y < minY) minY = p.y;
+      if (p.y > maxY) maxY = p.y;
+    }
+    return { minX, maxX, minY, maxY, width: maxX - minX, height: maxY - minY };
+  }
+
+  function pointInPoly(pt, pts) {
+    let inside = false;
+    for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+      const xi = pts[i].x, yi = pts[i].y, xj = pts[j].x, yj = pts[j].y;
+      const intersect = ((yi > pt.y) !== (yj > pt.y)) &&
+        (pt.x < (xj - xi) * (pt.y - yi) / ((yj - yi) || 1e-9) + xi);
+      if (intersect) inside = !inside;
+    }
+    return inside;
+  }
+
+  function rot(p, ang) {
+    const c = Math.cos(ang), s = Math.sin(ang);
+    return { x: p.x * c - p.y * s, y: p.x * s + p.y * c };
+  }
+
+  function maxRadius(pts) {
+    let m = 0;
+    for (const p of pts) m = Math.max(m, Math.hypot(p.x, p.y));
+    return m;
+  }
+
+  // Exact segment-to-segment intersection returning {t, u, x, y} if segments overlap
+  function segIntersect(a, b, c, d) {
+    const rX = b.x - a.x, rY = b.y - a.y;
+    const sX = d.x - c.x, sY = d.y - c.y;
+    const denom = rX * sY - rY * sX;
+    if (Math.abs(denom) < 1e-8) return null;
+    const qpx = c.x - a.x, qpy = c.y - a.y;
+    const t = (qpx * sY - qpy * sX) / denom;
+    const u = (qpx * rY - qpy * rX) / denom;
+    if (t >= 0 && t <= 1 && u >= 0 && u <= 1) {
+      return { t, u, x: a.x + t * rX, y: a.y + t * rY };
+    }
+    return null;
+  }
+
+  /**
+   * Determines whether the user's FINITE drag segment [worldA, worldB]
+   * genuinely slices across a specific piece (fixing the whole-screen cut bug).
+   * Returns { hit: boolean, chordPts: [{x,y}, ...] } in local coords for cut preview.
+   */
+  function testFiniteSegmentOnPiece(worldA, worldB, piece) {
+    const inv = -piece.rotation;
+    const la = rot({ x: worldA.x - piece.position.x, y: worldA.y - piece.position.y }, inv);
+    const lb = rot({ x: worldB.x - piece.position.x, y: worldB.y - piece.position.y }, inv);
+    const pts = piece.local;
+    const hits = [];
+    for (let i = 0; i < pts.length; i++) {
+      const p1 = pts[i], p2 = pts[(i + 1) % pts.length];
+      const hit = segIntersect(la, lb, p1, p2);
+      if (hit) hits.push(hit);
+    }
+
+    // Deduplicate near-identical vertex hits
+    hits.sort((h1, h2) => h1.t - h2.t);
+    const uniqueHits = [];
+    for (const h of hits) {
+      if (uniqueHits.length === 0 || Math.hypot(h.x - uniqueHits[uniqueHits.length - 1].x, h.y - uniqueHits[uniqueHits.length - 1].y) > 2) {
+        uniqueHits.push(h);
+      }
+    }
+
+    // Case 1: Drag segment enters AND exits the polygon (>= 2 boundary crossings)
+    if (uniqueHits.length >= 2) {
+      return { hit: true, la, lb, hits: uniqueHits };
+    }
+
+    // Case 2: Drag crossed 1 boundary and one endpoint sits deep inside the polygon
+    if (uniqueHits.length === 1) {
+      const aIn = pointInPoly(la, pts);
+      const bIn = pointInPoly(lb, pts);
+      if (aIn !== bIn) {
+        const insidePt = aIn ? la : lb;
+        const depth = Math.hypot(insidePt.x - uniqueHits[0].x, insidePt.y - uniqueHits[0].y);
+        if (depth >= Math.max(36, piece.radius * 0.48)) {
+          return { hit: true, la, lb, hits: uniqueHits };
+        }
+      }
+    }
+
+    return { hit: false };
+  }
+
+  /**
+   * Computes infinite-line intersection pairs with a piece's polygon
+   * solely for drawing the glowing cut preview strictly inside the targeted piece.
+   */
+  function getLineChordsInsidePoly(pts, la, lb) {
+    const dx = lb.x - la.x, dy = lb.y - la.y;
+    const len = Math.hypot(dx, dy);
+    if (len < 1e-5) return [];
+    const ux = dx / len, uy = dy / len;
+    const nx = -uy, ny = ux;
+    const s = pts.map(p => {
+      const v = (p.x - la.x) * nx + (p.y - la.y) * ny;
+      return Math.abs(v) < 1e-4 ? 1e-4 : v;
+    });
+    const isects = [];
+    for (let i = 0; i < pts.length; i++) {
+      const j = (i + 1) % pts.length;
+      if (s[i] * s[j] < 0) {
+        const t = s[i] / (s[i] - s[j]);
+        const x = pts[i].x + t * (pts[j].x - pts[i].x);
+        const y = pts[i].y + t * (pts[j].y - pts[i].y);
+        const d = (x - la.x) * ux + (y - la.y) * uy;
+        isects.push({ x, y, d });
+      }
+    }
+    isects.sort((a, b) => a.d - b.d);
+    const segments = [];
+    for (let i = 0; i + 1 < isects.length; i += 2) {
+      segments.push([isects[i], isects[i + 1]]);
+    }
+    return segments;
+  }
+
+  /**
+   * Exact multi-component straight-line splitter for ANY simple polygon
+   * (convex or concave: stars, hearts, gears, crescents, shields).
+   * Uses Jordan-curve paired intersection tracing so concave pieces split cleanly
+   * into independent watertight sub-polygons with zero phantom bridges.
+   */
+  function splitPolygonByLine(rawPts, la, lb) {
+    const pts = ensurePositiveWinding(rawPts);
+    const dx = lb.x - la.x, dy = lb.y - la.y;
+    const len = Math.hypot(dx, dy);
+    if (len < 1e-5) return null;
+    const ux = dx / len, uy = dy / len;
+    const nx = -uy, ny = ux;
+
+    const sides = pts.map(p => {
+      const v = (p.x - la.x) * nx + (p.y - la.y) * ny;
+      return Math.abs(v) < 1e-4 ? 1e-4 : v;
+    });
+
+    const hasPos = sides.some(s => s > 0);
+    const hasNeg = sides.some(s => s < 0);
+    if (!hasPos || !hasNeg) return null;
+
+    // Build augmented ring containing original vertices + exact intersection nodes
+    const ring = [];
+    const isects = [];
+    const n = pts.length;
+    for (let i = 0; i < n; i++) {
+      const cur = pts[i], curS = sides[i];
+      const nxt = pts[(i + 1) % n], nxtS = sides[(i + 1) % n];
+      ring.push({ x: cur.x, y: cur.y, s: curS, isIsect: false, ringIdx: ring.length });
+      if ((curS > 0 && nxtS < 0) || (curS < 0 && nxtS > 0)) {
+        const t = curS / (curS - nxtS);
+        const ix = cur.x + t * (nxt.x - cur.x);
+        const iy = cur.y + t * (nxt.y - cur.y);
+        const d = (ix - la.x) * ux + (iy - la.y) * uy;
+        const node = {
+          x: ix,
+          y: iy,
+          s: 0,
+          d,
+          isIsect: true,
+          dir: curS < 0 ? 1 : -1, // +1: Neg -> Pos, -1: Pos -> Neg
+          ringIdx: ring.length,
+          partner: null,
+          visitedPos: false,
+          visitedNeg: false
+        };
+        ring.push(node);
+        isects.push(node);
+      }
+    }
+
+    if (isects.length < 2 || isects.length % 2 !== 0) return null;
+
+    // Pair consecutive intersections along the cut line (interior segments)
+    isects.sort((a, b) => a.d - b.d);
+    for (let i = 0; i < isects.length; i += 2) {
+      isects[i].partner = isects[i + 1];
+      isects[i + 1].partner = isects[i];
+    }
+
+    const results = [];
+
+    function traceSide(sign) {
+      const visitedKey = sign > 0 ? 'visitedPos' : 'visitedNeg';
+      for (const startNode of isects) {
+        if (startNode.dir !== sign || startNode[visitedKey]) continue;
+        const poly = [];
+        let curr = startNode;
+        let guard = 0;
+        const maxSteps = ring.length * 3 + 20;
+
+        while (guard++ < maxSteps) {
+          curr[visitedKey] = true;
+          poly.push({ x: curr.x, y: curr.y });
+
+          // Advance forward along boundary until next intersection node
+          let idx = (curr.ringIdx + 1) % ring.length;
+          let walkGuard = 0;
+          while (!ring[idx].isIsect && walkGuard++ < ring.length + 2) {
+            poly.push({ x: ring[idx].x, y: ring[idx].y });
+            idx = (idx + 1) % ring.length;
+          }
+          const exitNode = ring[idx];
+          if (!exitNode.isIsect) break;
+          poly.push({ x: exitNode.x, y: exitNode.y });
+
+          // Jump across cut seam to partner intersection
+          curr = exitNode.partner;
+          if (!curr || curr === startNode) break;
+        }
+
+        // Remove duplicate consecutive points
+        const clean = [];
+        for (const p of poly) {
+          const prev = clean[clean.length - 1];
+          if (!prev || Math.hypot(p.x - prev.x, p.y - prev.y) > 0.5) {
+            clean.push(p);
+          }
+        }
+        if (clean.length > 1 && Math.hypot(clean[0].x - clean[clean.length - 1].x, clean[0].y - clean[clean.length - 1].y) < 0.5) {
+          clean.pop();
+        }
+        if (clean.length >= 3 && polyArea(clean) >= 75) {
+          results.push(clean);
+        }
+      }
+    }
+
+    traceSide(1);
+    traceSide(-1);
+    return results.length >= 2 ? results : null;
+  }
+
+  // =========================================================================
+  // 4. SHAPE GENERATORS & NORMALIZED VIEWPORT-SAFE SIZING
+  // =========================================================================
+  function regularPoly(r, sides, rot0 = 0) {
+    const pts = [];
+    for (let i = 0; i < sides; i++) {
+      const a = rot0 + (i * Math.PI * 2) / sides;
+      pts.push({ x: Math.cos(a) * r, y: Math.sin(a) * r });
+    }
+    return pts;
+  }
+
+  // Mathematically watertight non-self-intersecting crescent (exact circle-circle intersection)
+  function crescentPoly(r) {
+    const pts = [];
+    const d = r * 0.48;
+    const r2 = r * 0.80;
+    const xi = (r * r - r2 * r2 + d * d) / (2 * d);
+    const yi = Math.sqrt(Math.max(1e-4, r * r - xi * xi));
+
+    const aOutBot = Math.atan2(yi, xi);
+    const aOutTop = Math.atan2(-yi, xi) + Math.PI * 2;
+    const outerN = 24;
+    for (let i = 0; i <= outerN; i++) {
+      const a = aOutBot + (i / outerN) * (aOutTop - aOutBot);
+      pts.push({ x: Math.cos(a) * r, y: Math.sin(a) * r });
+    }
+
+    const aInTop = Math.atan2(-yi, xi - d) + Math.PI * 2;
+    const aInBot = Math.atan2(yi, xi - d);
+    const innerN = 18;
+    for (let i = 1; i < innerN; i++) {
+      const a = aInTop - (i / innerN) * (aInTop - aInBot);
+      pts.push({ x: d + Math.cos(a) * r2, y: Math.sin(a) * r2 });
+    }
+    return pts;
+  }
+
+  function starPoly(r, points = 5, inner = 0.5) {
+    const pts = [];
+    for (let i = 0; i < points * 2; i++) {
+      const a = -Math.PI / 2 + (i * Math.PI) / points;
+      const rad = i % 2 === 0 ? r : r * inner;
+      pts.push({ x: Math.cos(a) * rad, y: Math.sin(a) * rad });
+    }
+    return pts;
+  }
+
+  function heartPoly(r) {
+    const pts = [];
+    const N = 36;
+    for (let i = 0; i < N; i++) {
+      const t = (i / N) * Math.PI * 2;
+      const x = 16 * Math.pow(Math.sin(t), 3);
+      const y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+      pts.push({ x: x * (r / 16.5), y: y * (r / 16.5) });
+    }
+    return pts;
+  }
+
+  function bumpyCircle(r, bumps, amp, sides = 40) {
+    const pts = [];
+    for (let i = 0; i < sides; i++) {
+      const a = (i * Math.PI * 2) / sides;
+      const rad = r + Math.sin(a * bumps) * amp;
+      pts.push({ x: Math.cos(a) * rad, y: Math.sin(a) * rad });
+    }
+    return pts;
+  }
+
+  function gearPoly(r, teeth = 8) {
+    const pts = [];
+    const n = teeth * 4;
+    for (let i = 0; i < n; i++) {
+      const a = (i * Math.PI * 2) / n;
+      const step = i % 4;
+      const rad = (step === 0 || step === 1) ? r : r * 0.78;
+      pts.push({ x: Math.cos(a) * rad, y: Math.sin(a) * rad });
+    }
+    return pts;
+  }
+
+  function shieldPoly(r) {
+    return [
+      { x: 0, y: -r * 0.92 },
+      { x: r * 0.86, y: -r * 0.68 },
+      { x: r * 0.82, y: r * 0.08 },
+      { x: r * 0.48, y: r * 0.66 },
+      { x: 0, y: r * 0.98 },
+      { x: -r * 0.48, y: r * 0.66 },
+      { x: -r * 0.82, y: r * 0.08 },
+      { x: -r * 0.86, y: -r * 0.68 }
+    ];
+  }
+
+  function diamondPoly(r) {
+    return [
+      { x: 0, y: -r * 1.05 },
+      { x: r * 0.82, y: 0 },
+      { x: 0, y: r * 1.05 },
+      { x: -r * 0.82, y: 0 }
+    ];
+  }
+
+  function archPlaquePoly(r) {
+    const pts = [];
+    const N = 16;
+    for (let i = 0; i <= N; i++) {
+      const a = Math.PI + (i / N) * Math.PI; // top arch left -> right
+      pts.push({ x: Math.cos(a) * r * 0.86, y: -r * 0.15 + Math.sin(a) * r * 0.82 });
+    }
+    pts.push({ x: r * 0.86, y: r * 0.9 });
+    pts.push({ x: -r * 0.86, y: r * 0.9 });
+    return pts;
+  }
+
+  const SHAPES = {
+    circle:    r => regularPoly(r, 34),
+    square:    r => regularPoly(r, 4, Math.PI / 4),
+    rectangle: r => [{ x: -r * 1.25, y: -r * 0.78 }, { x: r * 1.25, y: -r * 0.78 }, { x: r * 1.25, y: r * 0.78 }, { x: -r * 1.25, y: r * 0.78 }],
+    triangle:  r => regularPoly(r, 3, -Math.PI / 2),
+    pentagon:  r => regularPoly(r, 5, -Math.PI / 2),
+    hexagon:   r => regularPoly(r, 6, 0),
+    octagon:   r => regularPoly(r, 8, Math.PI / 8),
+    diamond:   r => diamondPoly(r),
+    shield:    r => shieldPoly(r),
+    arch:      r => archPlaquePoly(r),
+    star:      r => starPoly(r, 5, 0.52),
+    heart:     r => heartPoly(r),
+    cloud:     r => bumpyCircle(r, 6, r * 0.14),
+    medallion: r => bumpyCircle(r, 12, r * 0.065),
+    gear:      r => gearPoly(r, 8),
+    crescent:  r => crescentPoly(r)
+  };
+  const SHAPE_NAMES = Object.keys(SHAPES);
+
+  // Curated artisan ceramic/enamel glaze palette (warm, rich, high-contrast against walnut wood)
+  const PLATE_COLORS = [
+    '#e06358', // Terracotta Coral
+    '#e89b3c', // Marigold Ochre
+    '#49a98c', // Celadon Jade
+    '#4a8ec2', // Delft Cobalt
+    '#9d6ec4', // Plum Amethyst
+    '#d96b94', // Rose Glaze
+    '#66a85c', // Sage Ceramic
+    '#d67d46', // Burnt Sienna
+    '#3e9ca6'  // Teal Porcelain
+  ];
+
+  const CONFETTI_COLORS = [
+    '#ffd166', '#ff6b6b', '#4ecdc4', '#a78bfa', '#f472b6', '#60a5fa', '#fbbf24', '#34d399'
+  ];
+
+  /**
+   * Normalizes a raw shape so its bounding box is reliably centered around (0,0)
+   * AND its dimensions sit comfortably inside the corridor safe hanging viewport —
+   * preventing any shape from ever drifting off-screen or clipping the sides.
+   */
+  function buildNormalizedShape(shapeName, targetDiameter) {
+    let pts = ensurePositiveWinding(SHAPES[shapeName](180));
+    const b0 = polyBounds(pts);
+    const cx = (b0.minX + b0.maxX) * 0.5;
+    const cy = (b0.minY + b0.maxY) * 0.5;
+    pts = pts.map(p => ({ x: p.x - cx, y: p.y - cy }));
+
+    const maxDim = Math.max(b0.width, b0.height) || 1;
+    const scale = targetDiameter / maxDim;
+    pts = pts.map(p => ({ x: p.x * scale, y: p.y * scale }));
+
+    // Final safety clamp inside corridor safe hanging box
+    const b2 = polyBounds(pts);
+    const safeMaxW = W * 0.56; // 403px max width
+    const safeMaxH = 385;      // 385px max height
+    if (b2.width > safeMaxW || b2.height > safeMaxH) {
+      const clampScale = Math.min(safeMaxW / b2.width, safeMaxH / b2.height);
+      pts = pts.map(p => ({ x: p.x * clampScale, y: p.y * clampScale }));
+    }
+    return pts;
+  }
+
+  // Finds the true top-center attachment point strictly inside the solid shape upper wall
+  function topAttachPoint(pts) {
+    const n = pts.length;
+    const ys = [];
+    for (let i = 0; i < n; i++) {
+      const p1 = pts[i], p2 = pts[(i + 1) % n];
+      if ((p1.x >= 0 && p2.x < 0) || (p1.x < 0 && p2.x >= 0)) {
+        const t = (0 - p1.x) / (p2.x - p1.x);
+        ys.push(p1.y + t * (p2.y - p1.y));
+      }
+    }
+    ys.sort((a, b) => a - b);
+    if (ys.length >= 2) {
+      const topSpan = ys[1] - ys[0];
+      return { x: 0, y: ys[0] + Math.min(13, Math.max(6, topSpan * 0.35)) };
+    }
+    const b = polyBounds(pts);
+    return { x: 0, y: b.minY + 12 };
+  }
+
+  // =========================================================================
+  // 5. 3-TIER DIFFICULTY SYSTEM (Driven by Shape & Question Complexity)
+  // =========================================================================
+  const DIFF_ICONS = [
+    // 0: Easy — Emerald Leaf / Single Clean Cut Emblem
+    `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><line x1="6" y1="18" x2="18" y2="6"/></svg>`,
+    // 1: Medium — Amber Twin-Blade Geometric Emblem
+    `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 21 7 21 17 12 22 3 17 3 7"/><line x1="12" y1="2" x2="12" y2="22"/><line x1="3" y1="12" x2="21" y2="12"/></svg>`,
+    // 2: Hard — Crimson Master Star-Crown Emblem
+    `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15 9 22 9.5 16.5 14 18.2 21 12 17.2 5.8 21 7.5 14 2 9.5 9 9"/></svg>`
+  ];
+
+  // Minor tolerance gradient (±5.5% -> ±4.5% -> ±3.5%); real difficulty comes from shapes & questions!
+  const DIFFS = [
+    {
+      name: 'EASY',
+      color: '#52d18c',
+      tol: 5.5,
+      minDiam: 335,
+      maxDiam: 365,
+      shapes: ['circle', 'square', 'rectangle', 'diamond', 'hexagon', 'octagon'],
+      previewSvg: `<svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor"><circle cx="10" cy="10" r="7"/></svg><svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor"><rect x="3" y="3" width="14" height="14" rx="2"/></svg>`,
+      hint: 'Clean shapes · Classic cuts'
+    },
+    {
+      name: 'MEDIUM',
+      color: '#f5b841',
+      tol: 4.5,
+      minDiam: 325,
+      maxDiam: 355,
+      shapes: ['triangle', 'pentagon', 'arch', 'shield', 'medallion', 'cloud', 'hexagon'],
+      previewSvg: `<svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor"><polygon points="10,2 18,17 2,17"/></svg><svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor"><path d="M10 2 L17 5 L16 12 L10 18 L4 12 L3 5 Z"/></svg>`,
+      hint: 'Artisan shapes · Multi-part ratios'
+    },
+    {
+      name: 'HARD',
+      color: '#f05d5e',
+      tol: 3.5,
+      minDiam: 315,
+      maxDiam: 345,
+      shapes: ['star', 'heart', 'gear', 'crescent', 'cloud', 'shield', 'triangle'],
+      previewSvg: `<svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor"><polygon points="10,1 12.6,7 19,7.5 14,11.7 15.5,18 10,14.6 4.5,18 6,11.7 1,7.5 7.4,7"/></svg><svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor"><path d="M13 3 A7 7 0 1 0 13 17 A5.2 5.2 0 1 1 13 3 Z"/></svg>`,
+      hint: 'Concave forms · Master recipes'
+    }
+  ];
+
+  const questionBank = [];
+
+  // 1) Hanging Fraction Challenges (tier: 0 Easy, 1 Medium, 2 Hard)
+  const hangFracs = [
+    [1, 2, 0, 0], [1, 3, 0, 1], [2, 3, 0, 1], [1, 4, 0, 0], [3, 4, 0, 0],
+    [1, 5, 1, 2], [2, 5, 1, 2], [3, 5, 1, 2], [4, 5, 1, 2],
+    [3, 8, 2, 2], [5, 8, 2, 2], [1, 6, 2, 2], [5, 6, 2, 2], [7, 10, 2, 2], [3, 10, 2, 2]
+  ];
+  hangFracs.forEach(([n, d, minTier, maxTier]) => {
+    const target = (n / d) * 100;
+    questionBank.push({
+      minTier, maxTier,
+      tag: 'HANGING',
+      tagClass: 'hanging',
+      html: `Leave <span class="hl">${n}/${d}</span> hanging`,
+      sub: `Keep ≈ ${target.toFixed(0)}% on the brass hook`,
+      type: 'hanging',
+      target
+    });
+  });
+
+  // 2) Drop / Remove Fraction & Percentage Challenges
+  const dropTargets = [
+    ['1/4', 25, 0, 0], ['1/3', 33.33, 0, 1], ['1/2', 50, 0, 0], ['2/3', 66.67, 0, 1], ['3/4', 75, 0, 0],
+    ['25%', 25, 0, 0], ['30%', 30, 0, 1], ['40%', 40, 0, 1], ['60%', 60, 0, 1], ['70%', 70, 0, 1],
+    ['15%', 15, 1, 2], ['35%', 35, 1, 2], ['45%', 45, 1, 2], ['65%', 65, 1, 2], ['80%', 80, 1, 2],
+    ['1/5', 20, 1, 2], ['2/5', 40, 1, 2], ['3/8', 37.5, 2, 2], ['5/8', 62.5, 2, 2], ['12%', 12, 2, 2], ['85%', 85, 2, 2]
+  ];
+  dropTargets.forEach(([label, val, minTier, maxTier]) => {
+    questionBank.push({
+      minTier, maxTier,
+      tag: 'DROP TO FLOOR',
+      tagClass: 'drop',
+      html: `Drop <span class="hl">${label}</span> to the floor`,
+      sub: `Cut off ≈ ${val.toFixed(0)}% so it falls below`,
+      type: 'drop',
+      target: val
+    });
+  });
+
+  // 3) Ratio Splits
+  [[1, 1, 0, 0], [1, 2, 0, 1], [1, 3, 0, 1], [2, 3, 1, 2], [1, 4, 1, 2], [3, 4, 1, 2], [3, 5, 2, 2], [2, 5, 2, 2]]
+    .forEach(([a, b, minTier, maxTier]) => {
+      const tot = a + b;
+      questionBank.push({
+        minTier, maxTier,
+        tag: 'RATIO',
+        tagClass: 'ratio',
+        html: `Split in a <span class="hl">${a} : ${b}</span> ratio`,
+        sub: `Two portions (${((a / tot) * 100).toFixed(0)}% & ${((b / tot) * 100).toFixed(0)}%)`,
+        type: 'partition',
+        targets: [(a / tot) * 100, (b / tot) * 100]
+      });
+    });
+
+  questionBank.push({
+    minTier: 1, maxTier: 2,
+    tag: 'RATIO',
+    tagClass: 'ratio',
+    html: `Split into a <span class="hl">1 : 1 : 2</span> ratio`,
+    sub: 'Three portions: 25%, 25%, and 50%',
+    type: 'partition',
+    targets: [25, 25, 50]
+  });
+
+  // 4) Equal Partitions
+  [[2, 0, 0], [3, 0, 1], [4, 1, 2], [5, 2, 2], [6, 2, 2]].forEach(([n, minTier, maxTier]) => {
+    questionBank.push({
+      minTier, maxTier,
+      tag: 'EQUAL PARTS',
+      tagClass: 'equal',
+      html: `Divide into <span class="hl">${n} equal</span> pieces`,
+      sub: `Each piece ≈ ${(100 / n).toFixed(1)}% (you can slice fallen pieces too!)`,
+      type: 'exactParts',
+      count: n,
+      targets: new Array(n).fill(100 / n)
+    });
+  });
+
+  // 5) Multi-Fraction Artisan Recipes
+  const recipes = [
+    { minTier: 1, maxTier: 2, label: '1/2, 1/4 & 1/4', targets: [50, 25, 25], sub: 'Slice into 3 matching portions' },
+    { minTier: 1, maxTier: 2, label: '50%, 30% & 20%', targets: [50, 30, 20], sub: 'Three distinct percentage pieces' },
+    { minTier: 2, maxTier: 2, label: '60%, 20% & 20%', targets: [60, 20, 20], sub: 'One large plate and two twin slices' },
+    { minTier: 2, maxTier: 2, label: '40%, 40% & 20%', targets: [40, 40, 20], sub: 'Two equal large slices + one fifth' },
+    { minTier: 2, maxTier: 2, label: '1/2, 1/3 & 1/6', targets: [50, 33.33, 16.67], sub: 'Classic Egyptian fraction trio' },
+    { minTier: 2, maxTier: 2, label: '40%, 30%, 20% & 10%', targets: [40, 30, 20, 10], sub: 'Four cascading stair-step pieces' }
+  ];
+  recipes.forEach(r => {
+    questionBank.push({
+      minTier: r.minTier, maxTier: r.maxTier,
+      tag: 'RECIPE SPLIT',
+      tagClass: 'recipe',
+      html: `Split into <span class="hl">${r.label}</span>`,
+      sub: r.sub,
+      type: 'partition',
+      targets: r.targets
+    });
+  });
+
+  // 6) Creative Geometry & Precision Challenges
+  questionBank.push({
+    minTier: 0, maxTier: 1,
+    tag: 'PRECISION',
+    tagClass: 'geom',
+    html: `Shave off a <span class="hl">tiny sliver</span>`,
+    sub: 'Create 2+ pieces with one piece ≤ 12%',
+    type: 'stat',
+    statKind: 'sliver',
+    check: (percs) => percs.length >= 2 && Math.min(...percs) <= 12
+  });
+
+  questionBank.push({
+    minTier: 0, maxTier: 1,
+    tag: 'PRECISION',
+    tagClass: 'geom',
+    html: `Cut a slice between <span class="hl">20% – 35%</span>`,
+    sub: 'At least one piece falls in the 20%–35% window',
+    type: 'stat',
+    statKind: 'window',
+    check: (percs) => percs.length >= 2 && percs.some(p => p >= 20 && p <= 35)
+  });
+
+  questionBank.push({
+    minTier: 1, maxTier: 2,
+    tag: 'GEOMETRY',
+    tagClass: 'geom',
+    html: `<span class="hl">3 pieces</span>, largest is <span class="hl">50%</span>`,
+    sub: 'Make 3 pieces where the biggest is half the plate',
+    type: 'stat',
+    statKind: 'maxHalf3',
+    check: (percs, tol) => percs.length === 3 && Math.abs(Math.max(...percs) - 50) <= tol
+  });
+
+  questionBank.push({
+    minTier: 1, maxTier: 2,
+    tag: 'GEOMETRY',
+    tagClass: 'geom',
+    html: `Two <span class="hl">twin pieces</span> + a remainder`,
+    sub: 'Make 3+ pieces where at least two match in size',
+    type: 'stat',
+    statKind: 'twins',
+    check: (percs, tol) => {
+      if (percs.length < 3) return false;
+      for (let i = 0; i < percs.length; i++) {
+        for (let j = i + 1; j < percs.length; j++) {
+          if (Math.abs(percs[i] - percs[j]) <= Math.max(2.5, tol * 0.9)) return true;
+        }
+      }
+      return false;
+    }
+  });
+
+  // Backtracking partition matcher (groups pieces to match target percentages within tolerance)
+  function matchPartition(percs, targets, tol, exactCount = false) {
+    const groups = targets.length;
+    if (exactCount && percs.length !== groups) return null;
+    if (percs.length < groups) return null;
+    const sums = new Array(groups).fill(0);
+    const counts = new Array(groups).fill(0);
+    let best = null;
+
+    function backtrack(i) {
+      if (i === percs.length) {
+        let ok = true, err = 0;
+        for (let g = 0; g < groups; g++) {
+          if (counts[g] === 0) { ok = false; break; }
+          const d = Math.abs(sums[g] - targets[g]);
+          err += d;
+          if (d > tol) ok = false;
+        }
+        if (ok && (!best || err < best.err)) {
+          best = { err: err / groups };
+        }
+        return;
+      }
+      for (let g = 0; g < groups; g++) {
+        if (exactCount && counts[g] > 0) continue;
+        if (sums[g] + percs[i] > targets[g] + tol + 0.05) continue;
+        sums[g] += percs[i];
+        counts[g]++;
+        backtrack(i + 1);
+        sums[g] -= percs[i];
+        counts[g]--;
+      }
+    }
+    backtrack(0);
+    return best;
+  }
+
+  // =========================================================================
+  // 6. PARTICLE & FESTIVE CONFETTI SYSTEM
+  // =========================================================================
+  class Particle {
+    constructor(x, y, vx, vy, life, color, size, opts = {}) {
+      this.x = x;
+      this.y = y;
+      this.vx = vx;
+      this.vy = vy;
+      this.life = life;
+      this.maxLife = life;
+      this.color = color;
+      this.size = size;
+      this.gravity = opts.gravity !== undefined ? opts.gravity : 480;
+      this.drag = opts.drag !== undefined ? opts.drag : 0.985;
+      this.rot = Math.random() * Math.PI * 2;
+      this.vrot = (Math.random() - 0.5) * 10;
+      this.kind = opts.kind || 'chip'; // 'chip', 'spark', 'confetti', 'star'
+      this.flip = Math.random() * Math.PI * 2;
+      this.vflip = 6 + Math.random() * 8;
+      this.wobble = Math.random() * Math.PI * 2;
+      this.screenSpace = !!opts.screenSpace;
+    }
+    update(dt) {
+      this.x += this.vx * dt;
+      this.y += this.vy * dt;
+      this.vy += this.gravity * dt;
+      const d = Math.pow(this.drag, dt * 60);
+      this.vx *= d;
+      this.vy *= d;
+      if (this.kind === 'confetti') {
+        this.wobble += dt * 5;
+        this.x += Math.sin(this.wobble) * 32 * dt;
+        this.flip += this.vflip * dt;
+      }
+      this.rot += this.vrot * dt;
+      this.life -= dt;
+      return this.life > 0;
+    }
+    draw(ctx) {
+      const t = Math.max(0, this.life / this.maxLife);
+      ctx.save();
+      ctx.translate(this.x, this.y);
+      ctx.rotate(this.rot);
+      ctx.globalAlpha = Math.min(1, t * 1.4);
+      ctx.fillStyle = this.color;
+
+      if (this.kind === 'confetti') {
+        const scaleY = Math.max(0.2, Math.abs(Math.cos(this.flip)));
+        ctx.scale(1, scaleY);
+        ctx.fillRect(-this.size * 0.7, -this.size * 0.38, this.size * 1.4, this.size * 0.76);
+      } else if (this.kind === 'spark') {
+        ctx.beginPath();
+        ctx.arc(0, 0, this.size * 0.5, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (this.kind === 'star') {
+        ctx.beginPath();
+        for (let i = 0; i < 8; i++) {
+          const a = (i * Math.PI) / 4;
+          const r = i % 2 === 0 ? this.size : this.size * 0.35;
+          if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+          else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+        }
+        ctx.closePath();
+        ctx.fill();
+      } else {
+        // Ceramic/wood chip
+        ctx.fillRect(-this.size * 0.5, -this.size * 0.4, this.size, this.size * 0.8);
+      }
+      ctx.restore();
+    }
+  }
+
+  class ParticleSystem {
+    constructor() {
+      this.worldList = [];
+      this.screenList = [];
+    }
+    burstWorld(x, y, color, count, opts = {}) {
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const spd = (opts.speed || 220) * (0.35 + Math.random() * 0.9);
+        this.worldList.push(new Particle(
+          x, y,
+          Math.cos(a) * spd,
+          Math.sin(a) * spd - (opts.up || 0),
+          (opts.life || 0.55) * (0.7 + Math.random() * 0.6),
+          color,
+          (opts.size || 5) * (0.6 + Math.random() * 0.7),
+          opts
+        ));
+      }
+    }
+    sliceSpark(x, y) {
+      this.worldList.push(new Particle(
+        x, y,
+        (Math.random() - 0.5) * 45,
+        (Math.random() - 0.5) * 45,
+        0.32,
+        '#fff4c2',
+        3.5 + Math.random() * 2.5,
+        { gravity: 40, kind: 'spark' }
+      ));
+    }
+    confettiCannon(isPerfect = false) {
+      const count = isPerfect ? 130 : 80;
+      for (let i = 0; i < count; i++) {
+        const fromLeft = i % 2 === 0;
+        const x = fromLeft ? 20 + Math.random() * 90 : W - 20 - Math.random() * 90;
+        const y = H * (0.28 + Math.random() * 0.28);
+        const vx = (fromLeft ? 1 : -1) * (160 + Math.random() * 340);
+        const vy = -380 - Math.random() * 420;
+        const col = CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)];
+        this.screenList.push(new Particle(
+          x, y, vx, vy,
+          2.2 + Math.random() * 1.4,
+          col,
+          8 + Math.random() * 6,
+          { gravity: 430, drag: 0.988, kind: (isPerfect && i % 5 === 0) ? 'star' : 'confetti', screenSpace: true }
+        ));
+      }
+      // Top golden shimmer shower
+      for (let i = 0; i < (isPerfect ? 45 : 22); i++) {
+        this.screenList.push(new Particle(
+          Math.random() * W,
+          -10 - Math.random() * 80,
+          (Math.random() - 0.5) * 110,
+          90 + Math.random() * 160,
+          2.5 + Math.random() * 1.3,
+          i % 2 === 0 ? '#ffe082' : CONFETTI_COLORS[i % CONFETTI_COLORS.length],
+          7 + Math.random() * 5,
+          { gravity: 240, drag: 0.992, kind: 'confetti', screenSpace: true }
+        ));
+      }
+    }
+    update(dt) {
+      this.worldList = this.worldList.filter(p => p.update(dt));
+      this.screenList = this.screenList.filter(p => p.update(dt));
+    }
+    drawWorld(ctx) {
+      for (const p of this.worldList) p.draw(ctx);
+    }
+    drawScreen(ctx) {
+      for (const p of this.screenList) p.draw(ctx);
+    }
+  }
+
+  // =========================================================================
+  // 7. THICK 3D PLATE PIECE & BRAIDED ROPE HANGER
+  // =========================================================================
+  class Piece {
+    constructor(localPts, position, rotation, color) {
+      this.local = ensurePositiveWinding(localPts);
+      this.position = { x: position.x, y: position.y };
+      this.rotation = rotation || 0;
+      this.velocity = { x: 0, y: 0 };
+      this.angularVelocity = (Math.random() - 0.5) * 0.5;
+      this.color = color;
+      this.area = polyArea(this.local);
+      this.radius = maxRadius(this.local);
+      this.hanging = false;
+      this.grounded = false;
+      this.anchorLocal = null;
+      this.mass = Math.max(0.45, this.area / 4500);
+      this.isCutHighlight = false;
+    }
+    worldPoints() {
+      return this.local.map(p => {
+        const r = rot(p, this.rotation);
+        return { x: r.x + this.position.x, y: r.y + this.position.y };
+      });
+    }
+    worldAnchor() {
+      if (!this.anchorLocal) return { x: this.position.x, y: this.position.y };
+      const r = rot(this.anchorLocal, this.rotation);
+      return { x: r.x + this.position.x, y: r.y + this.position.y };
+    }
+    draw(ctx) {
+      const pts = this.worldPoints();
+      if (pts.length < 3) return;
+      const b = polyBounds(pts);
+
+      // 1) Cast shadow onto corridor wall (hanging) or tight contact shadow on floor (grounded)
+      ctx.save();
+      if (this.hanging) {
+        ctx.translate(18, 28);
+        ctx.beginPath();
+        pts.forEach((pt, i) => i === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(20, 10, 4, 0.24)';
+        ctx.shadowColor = 'rgba(18, 9, 3, 0.35)';
+        ctx.shadowBlur = 22;
+        ctx.fill();
+      } else {
+        // Soft floor contact shadow proportional to height above floor
+        const distToFloor = Math.max(0, FLOOR_Y - b.maxY);
+        const shadowScale = Math.max(0.25, 1 - distToFloor / 460);
+        const cx = (b.minX + b.maxX) * 0.5;
+        const rx = Math.max(18, (b.width * 0.48) * shadowScale);
+        const ry = Math.max(5, 11 * shadowScale);
+        ctx.fillStyle = `rgba(16, 8, 3, ${0.34 * shadowScale})`;
+        ctx.beginPath();
+        ctx.ellipse(cx + 3, FLOOR_Y + 4, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // 2) Extruded 3D Plate Thickness (gives unmistakable solid ceramic/wood plate depth!)
+      const dx = PLATE_DEPTH_X;
+      const dy = PLATE_DEPTH_Y;
+
+      // Back base silhouette (ensures solid fill with zero hairline gaps)
+      ctx.save();
+      ctx.beginPath();
+      pts.forEach((pt, i) => i === 0 ? ctx.moveTo(pt.x + dx, pt.y + dy) : ctx.lineTo(pt.x + dx, pt.y + dy));
+      ctx.closePath();
+      ctx.fillStyle = shadeHex(this.color, -0.44);
+      ctx.fill();
+
+      // Directional shaded side wall quads around the plate rim
+      for (let i = 0; i < pts.length; i++) {
+        const p1 = pts[i];
+        const p2 = pts[(i + 1) % pts.length];
+        const ex = p2.x - p1.x, ey = p2.y - p1.y;
+        const elen = Math.hypot(ex, ey) || 1;
+        // Outward normal (for positive-winding screen coords)
+        const nx = ey / elen, ny = -ex / elen;
+        // Light from upper-left (-0.65, -0.76)
+        const lightDot = nx * -0.65 + ny * -0.76;
+        const shadeFactor = -0.38 + lightDot * 0.16;
+
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y);
+        ctx.lineTo(p2.x, p2.y);
+        ctx.lineTo(p2.x + dx, p2.y + dy);
+        ctx.lineTo(p1.x + dx, p1.y + dy);
+        ctx.closePath();
+        ctx.fillStyle = shadeHex(this.color, shadeFactor);
+        ctx.fill();
+      }
+
+      // Subtle ceramic bisque/rim crease at bottom of extruded edge
+      ctx.beginPath();
+      pts.forEach((pt, i) => i === 0 ? ctx.moveTo(pt.x + dx, pt.y + dy) : ctx.lineTo(pt.x + dx, pt.y + dy));
+      ctx.closePath();
+      ctx.strokeStyle = 'rgba(20, 10, 4, 0.35)';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      ctx.restore();
+
+      // 3) Glazed Top Surface with Bevel & Specular Sheen
+      ctx.save();
+      ctx.beginPath();
+      pts.forEach((pt, i) => i === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
+      ctx.closePath();
+
+      const grad = ctx.createLinearGradient(b.minX, b.minY, b.maxX, b.maxY);
+      grad.addColorStop(0, shadeHex(this.color, 0.22));
+      grad.addColorStop(0.45, this.color);
+      grad.addColorStop(1, shadeHex(this.color, -0.18));
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      // Clip interior for subtle glazed specular sheen & fine porcelain grain
+      ctx.save();
+      ctx.clip();
+
+      // Soft angled window reflection band across upper-left of plate
+      const sheen = ctx.createLinearGradient(b.minX, b.minY, b.minX + b.width * 0.85, b.minY + b.height * 0.75);
+      sheen.addColorStop(0, 'rgba(255, 252, 240, 0.32)');
+      sheen.addColorStop(0.38, 'rgba(255, 252, 240, 0.08)');
+      sheen.addColorStop(0.55, 'rgba(255, 252, 240, 0)');
+      sheen.addColorStop(1, 'rgba(30, 14, 5, 0.08)');
+      ctx.fillStyle = sheen;
+      ctx.fillRect(b.minX - 10, b.minY - 10, b.width + 20, b.height + 20);
+
+      // Inner bevel highlight rim
+      ctx.strokeStyle = 'rgba(255, 250, 235, 0.52)';
+      ctx.lineWidth = 4.5;
+      ctx.stroke();
+      ctx.restore();
+
+      // Crisp outer plate rim stroke (glows warmly when targeted by player's active cut drag)
+      ctx.lineWidth = this.isCutHighlight ? 3.5 : 1.8;
+      ctx.strokeStyle = this.isCutHighlight ? '#fff3b8' : 'rgba(55, 28, 12, 0.42)';
+      if (this.isCutHighlight) {
+        ctx.shadowColor = '#ffd97d';
+        ctx.shadowBlur = 16;
+      }
+      ctx.stroke();
+      ctx.restore();
+
+      // 4) Brass Hanging Grommet / Eyelet on the hanging piece
+      if (this.hanging && this.anchorLocal) {
+        const wa = this.worldAnchor();
+        ctx.save();
+        // Outer brass ring
+        ctx.fillStyle = '#d9a64c';
+        ctx.beginPath();
+        ctx.arc(wa.x, wa.y, 11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#6e4512';
+        ctx.stroke();
+        // Inner specular ring
+        ctx.strokeStyle = '#fff0be';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(wa.x - 1, wa.y - 1, 8.5, -Math.PI * 0.85, Math.PI * 0.15);
+        ctx.stroke();
+        // Dark eyelet hole
+        ctx.fillStyle = '#24140a';
+        ctx.beginPath();
+        ctx.arc(wa.x, wa.y, 5.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+  }
+
+  class Rope {
+    constructor(anchor, restLength) {
+      this.anchor = { x: anchor.x, y: anchor.y };
+      this.restLength = restLength;
+      this.end = { x: anchor.x, y: anchor.y + 40 };
+      this.vel = { x: 0, y: 0 };
+    }
+    update(dt) {
+      const g = 1520;
+      this.vel.y += g * dt;
+      const dx = this.end.x - this.anchor.x;
+      const dy = this.end.y - this.anchor.y;
+      const len = Math.hypot(dx, dy) || 0.001;
+      const stretch = len - this.restLength;
+      if (stretch > 0) {
+        const k = 60;
+        const nx = dx / len, ny = dy / len;
+        const f = k * stretch;
+        this.vel.x -= nx * f * dt;
+        this.vel.y -= ny * f * dt;
+      }
+      const damp = Math.pow(0.985, dt * 60);
+      this.vel.x *= damp;
+      this.vel.y *= damp;
+      this.end.x += this.vel.x * dt;
+      this.end.y += this.vel.y * dt;
+    }
+    draw(ctx, hasHangingPiece) {
+      ctx.save();
+      const midX = (this.anchor.x + this.end.x) * 0.5 + this.vel.x * 0.009;
+      const midY = (this.anchor.y + this.end.y) * 0.5;
+
+      // Soft rope shadow on wall
+      ctx.strokeStyle = 'rgba(22, 10, 4, 0.28)';
+      ctx.lineWidth = 6;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(this.anchor.x + 12, this.anchor.y + 10);
+      ctx.quadraticCurveTo(midX + 14, midY + 12, this.end.x + 14, this.end.y + 14);
+      ctx.stroke();
+
+      // Braided natural hemp cord
+      ctx.strokeStyle = '#b9935a';
+      ctx.lineWidth = 5.5;
+      ctx.beginPath();
+      ctx.moveTo(this.anchor.x, this.anchor.y);
+      ctx.quadraticCurveTo(midX, midY, this.end.x, this.end.y);
+      ctx.stroke();
+
+      // Braided cord highlight dashes
+      ctx.strokeStyle = '#ead2a4';
+      ctx.lineWidth = 2.2;
+      ctx.setLineDash([5, 6]);
+      ctx.beginPath();
+      ctx.moveTo(this.anchor.x - 0.8, this.anchor.y);
+      ctx.quadraticCurveTo(midX - 0.8, midY, this.end.x - 0.8, this.end.y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Brass clasp at bottom of rope
+      if (hasHangingPiece) {
+        ctx.strokeStyle = '#e8ba62';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.arc(this.end.x, this.end.y - 4, 7, 0.25 * Math.PI, 1.85 * Math.PI);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
+  // =========================================================================
+  // 8. INFINITE SUNLIT WOODEN CORRIDOR BACKGROUND RENDERER
+  // =========================================================================
+  class CorridorRenderer {
+    constructor() {
+      // Ambient golden dust motes floating in sunbeams
+      this.motes = [];
+      for (let i = 0; i < 36; i++) {
+        this.motes.push({
+          x: Math.random() * W,
+          y: RAIL_Y + 40 + Math.random() * (FLOOR_Y - RAIL_Y - 60),
+          r: 1.2 + Math.random() * 2.4,
+          vx: 4 + Math.random() * 10,
+          vy: -3 + Math.random() * 8,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+      // Drifting clouds seen outside the corridor windows
+      this.clouds = [];
+      for (let i = 0; i < 10; i++) {
+        this.clouds.push({
+          x: i * 260 + Math.random() * 100,
+          y: 330 + Math.random() * 190,
+          scale: 0.7 + Math.random() * 0.75,
+          speed: 5 + Math.random() * 8
+        });
+      }
+    }
+
+    update(dt) {
+      for (const m of this.motes) {
+        m.x += m.vx * dt;
+        m.y += m.vy * dt;
+        m.phase += dt * 1.8;
+        if (m.x > W + 10) m.x = -10;
+        if (m.y < RAIL_Y + 20) m.y = FLOOR_Y - 20;
+        if (m.y > FLOOR_Y - 10) m.y = RAIL_Y + 30;
+      }
+      for (const c of this.clouds) {
+        c.x += c.speed * dt;
+        if (c.x > 2600) c.x = -260;
+      }
+    }
+
+    drawBackdrop(ctx, cameraX) {
+      // --- 1) Warm Wood-Paneled Back Wall ---
+      const wallGrad = ctx.createLinearGradient(0, 0, 0, FLOOR_Y);
+      wallGrad.addColorStop(0, '#3a2113');
+      wallGrad.addColorStop(0.22, '#5a351e');
+      wallGrad.addColorStop(0.68, '#693f24');
+      wallGrad.addColorStop(1, '#432615');
+      ctx.fillStyle = wallGrad;
+      ctx.fillRect(0, 0, W, FLOOR_Y);
+
+      // Vertical tongue-and-groove timber wall planks (scrolling with cameraX)
+      const plankW = 64;
+      const firstPlank = Math.floor(cameraX / plankW) - 1;
+      const lastPlank = Math.ceil((cameraX + W) / plankW) + 1;
+      for (let i = firstPlank; i <= lastPlank; i++) {
+        const sx = i * plankW - cameraX;
+        // Subtle deterministic warmth variation per wood plank
+        const hash = Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1;
+        ctx.fillStyle = hash > 0.5
+          ? `rgba(255, 210, 155, ${(hash - 0.5) * 0.08})`
+          : `rgba(20, 8, 2, ${(0.5 - hash) * 0.14})`;
+        ctx.fillRect(sx, RAIL_Y - 20, plankW, FLOOR_Y - RAIL_Y + 20);
+
+        // Plank seam groove
+        ctx.fillStyle = 'rgba(26, 12, 5, 0.34)';
+        ctx.fillRect(sx, RAIL_Y - 20, 2, FLOOR_Y - RAIL_Y + 20);
+        ctx.fillStyle = 'rgba(255, 215, 165, 0.07)';
+        ctx.fillRect(sx + 2, RAIL_Y - 20, 1.5, FLOOR_Y - RAIL_Y + 20);
+      }
+
+      // --- 2) Wainscoting Lower Wall Molding (classic corridor elegance) ---
+      const wainsTop = FLOOR_Y - 210;
+      const wainsGrad = ctx.createLinearGradient(0, wainsTop, 0, FLOOR_Y);
+      wainsGrad.addColorStop(0, '#462816');
+      wainsGrad.addColorStop(1, '#2d180c');
+      ctx.fillStyle = wainsGrad;
+      ctx.fillRect(0, wainsTop, W, 210);
+
+      // Recessed wainscoting panels scrolling along corridor
+      const panelSpacing = 190;
+      const firstPan = Math.floor(cameraX / panelSpacing) - 1;
+      const lastPan = Math.ceil((cameraX + W) / panelSpacing) + 1;
+      for (let i = firstPan; i <= lastPan; i++) {
+        const px = i * panelSpacing - cameraX + 18;
+        const pw = panelSpacing - 36;
+        ctx.fillStyle = 'rgba(22, 10, 4, 0.34)';
+        ctx.fillRect(px, wainsTop + 26, pw, 146);
+        ctx.strokeStyle = 'rgba(210, 152, 92, 0.18)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(px + 2, wainsTop + 28, pw - 4, 142);
+      }
+
+      // Chair rail horizontal trim
+      ctx.fillStyle = '#6f4224';
+      ctx.fillRect(0, wainsTop - 6, W, 12);
+      ctx.fillStyle = 'rgba(255, 224, 175, 0.22)';
+      ctx.fillRect(0, wainsTop - 6, W, 2.5);
+      ctx.fillStyle = 'rgba(18, 8, 3, 0.45)';
+      ctx.fillRect(0, wainsTop + 6, W, 4);
+
+      // Baseboard right above floor
+      ctx.fillStyle = '#311a0d';
+      ctx.fillRect(0, FLOOR_Y - 24, W, 24);
+      ctx.fillStyle = 'rgba(255, 215, 160, 0.15)';
+      ctx.fillRect(0, FLOOR_Y - 24, W, 2);
+
+      // --- 3) Arched Sunlit Corridor Windows & Wall Sconces (per Station) ---
+      const firstStation = Math.floor((cameraX - STATION_SPACING) / STATION_SPACING);
+      const lastStation = Math.ceil((cameraX + W + STATION_SPACING) / STATION_SPACING);
+
+      for (let s = firstStation; s <= lastStation; s++) {
+        const stationCenterX = s * STATION_SPACING + W * 0.5 - cameraX;
+        this.drawWindow(ctx, stationCenterX, cameraX);
+        // Pilaster & warm brass wall sconce midway between stations
+        const pilasterX = stationCenterX + STATION_SPACING * 0.5;
+        this.drawPilasterAndSconce(ctx, pilasterX);
+      }
+
+      // --- 4) Warm Oak Wooden Plank Floor ---
+      const floorGrad = ctx.createLinearGradient(0, FLOOR_Y, 0, H);
+      floorGrad.addColorStop(0, '#6c4223');
+      floorGrad.addColorStop(0.28, '#543118');
+      floorGrad.addColorStop(1, '#261409');
+      ctx.fillStyle = floorGrad;
+      ctx.fillRect(0, FLOOR_Y, W, H - FLOOR_Y);
+
+      // Floorboard horizontal perspective rows
+      const rowOffsets = [0, 18, 42, 72, 108, 150];
+      for (let r = 0; r < rowOffsets.length; r++) {
+        const y = FLOOR_Y + rowOffsets[r];
+        ctx.fillStyle = 'rgba(22, 10, 4, 0.42)';
+        ctx.fillRect(0, y, W, 2);
+        ctx.fillStyle = 'rgba(255, 215, 165, 0.08)';
+        ctx.fillRect(0, y + 2, W, 1.5);
+
+        // Staggered vertical plank joints per row
+        const boardLen = 190 + r * 35;
+        const shift = (r * 77);
+        const startB = Math.floor((cameraX + shift) / boardLen) - 1;
+        const endB = Math.ceil((cameraX + W + shift) / boardLen) + 1;
+        const nextY = r + 1 < rowOffsets.length ? FLOOR_Y + rowOffsets[r + 1] : H;
+        for (let b = startB; b <= endB; b++) {
+          const bx = b * boardLen - shift - cameraX;
+          ctx.fillStyle = 'rgba(20, 9, 3, 0.35)';
+          ctx.fillRect(bx, y, 2, nextY - y);
+        }
+      }
+
+      // Warm window sunlight pools cast across the wooden floor
+      for (let s = firstStation; s <= lastStation; s++) {
+        const stationCenterX = s * STATION_SPACING + W * 0.5 - cameraX;
+        ctx.save();
+        const pool = ctx.createRadialGradient(stationCenterX + 55, FLOOR_Y + 42, 18, stationCenterX + 55, FLOOR_Y + 42, 230);
+        pool.addColorStop(0, 'rgba(255, 232, 170, 0.24)');
+        pool.addColorStop(0.55, 'rgba(255, 215, 130, 0.09)');
+        pool.addColorStop(1, 'rgba(255, 200, 110, 0)');
+        ctx.fillStyle = pool;
+        ctx.fillRect(stationCenterX - 200, FLOOR_Y, 500, H - FLOOR_Y);
+        ctx.restore();
+      }
+
+      // Crisp top floor highlight edge
+      ctx.fillStyle = 'rgba(255, 226, 172, 0.22)';
+      ctx.fillRect(0, FLOOR_Y, W, 2);
+
+      // --- 5) Overhead Timber Ceiling Beam & Continuous Brass Hanger Track ---
+      this.drawCeilingBeamAndRail(ctx, cameraX, firstStation, lastStation);
+    }
+
+    drawWindow(ctx, cx, cameraX) {
+      const winW = 300;
+      const winTop = 285;
+      const winBot = 795;
+      const archR = winW * 0.5;
+      const archCy = winTop + archR;
+
+      // Outer wooden window frame shadow
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, archCy, archR + 18, Math.PI, 0, false);
+      ctx.lineTo(cx + archR + 18, winBot + 16);
+      ctx.lineTo(cx - archR - 18, winBot + 16);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(18, 8, 3, 0.45)';
+      ctx.fill();
+
+      // Carved walnut window casing
+      ctx.beginPath();
+      ctx.arc(cx, archCy, archR + 14, Math.PI, 0, false);
+      ctx.lineTo(cx + archR + 14, winBot + 10);
+      ctx.lineTo(cx - archR - 14, winBot + 10);
+      ctx.closePath();
+      const frameGrad = ctx.createLinearGradient(cx - archR, winTop, cx + archR, winBot);
+      frameGrad.addColorStop(0, '#784828');
+      frameGrad.addColorStop(0.5, '#59331a');
+      frameGrad.addColorStop(1, '#3d2110');
+      ctx.fillStyle = frameGrad;
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255, 224, 170, 0.24)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Clip inside glass aperture for scenic outdoor sky + clouds + hills
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, archCy, archR, Math.PI, 0, false);
+      ctx.lineTo(cx + archR, winBot);
+      ctx.lineTo(cx - archR, winBot);
+      ctx.closePath();
+      ctx.clip();
+
+      // Golden-hour sunlit sky gradient
+      const sky = ctx.createLinearGradient(0, winTop, 0, winBot);
+      sky.addColorStop(0, '#6da5d9');
+      sky.addColorStop(0.45, '#a8cde4');
+      sky.addColorStop(0.76, '#f2d9b1');
+      sky.addColorStop(1, '#f7c48c');
+      ctx.fillStyle = sky;
+      ctx.fillRect(cx - archR, winTop, winW, winBot - winTop);
+
+      // Warm distant sun glow
+      const sunX = cx - 40 - ((cameraX * 0.05) % 80);
+      const sunGrad = ctx.createRadialGradient(sunX, winTop + 135, 10, sunX, winTop + 135, 165);
+      sunGrad.addColorStop(0, 'rgba(255, 250, 225, 0.92)');
+      sunGrad.addColorStop(0.35, 'rgba(255, 232, 175, 0.45)');
+      sunGrad.addColorStop(1, 'rgba(255, 220, 150, 0)');
+      ctx.fillStyle = sunGrad;
+      ctx.fillRect(cx - archR, winTop, winW, winBot - winTop);
+
+      // Parallax drifting clouds
+      ctx.fillStyle = 'rgba(255, 250, 240, 0.65)';
+      for (const cl of this.clouds) {
+        const clX = ((cl.x - cameraX * 0.2) % 1200 + 1200) % 1200 - 300 + (cx - W * 0.5) * 0.15;
+        if (clX < cx - archR - 120 || clX > cx + archR + 120) continue;
+        const s = cl.scale;
+        ctx.beginPath();
+        ctx.ellipse(clX, cl.y, 44 * s, 16 * s, 0, 0, Math.PI * 2);
+        ctx.ellipse(clX - 24 * s, cl.y + 4 * s, 26 * s, 12 * s, 0, 0, Math.PI * 2);
+        ctx.ellipse(clX + 26 * s, cl.y + 5 * s, 28 * s, 11 * s, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Distant parallax rolling hills
+      const hillShift = cameraX * 0.18;
+      ctx.fillStyle = '#8aa18c';
+      ctx.beginPath();
+      ctx.moveTo(cx - archR - 10, winBot);
+      for (let x = cx - archR - 10; x <= cx + archR + 10; x += 24) {
+        const wx = x + hillShift;
+        const hy = winBot - 118 + Math.sin(wx * 0.0055) * 26 + Math.cos(wx * 0.011) * 12;
+        ctx.lineTo(x, hy);
+      }
+      ctx.lineTo(cx + archR + 10, winBot);
+      ctx.closePath();
+      ctx.fill();
+
+      // Closer warm olive meadow ridge
+      ctx.fillStyle = '#5e7657';
+      ctx.beginPath();
+      ctx.moveTo(cx - archR - 10, winBot);
+      for (let x = cx - archR - 10; x <= cx + archR + 10; x += 24) {
+        const wx = x + cameraX * 0.28;
+        const hy = winBot - 68 + Math.sin(wx * 0.008 + 1.5) * 20 + Math.cos(wx * 0.017) * 8;
+        ctx.lineTo(x, hy);
+      }
+      ctx.lineTo(cx + archR + 10, winBot);
+      ctx.closePath();
+      ctx.fill();
+
+      // Subtle glass sheen diagonal streak
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+      ctx.beginPath();
+      ctx.moveTo(cx - archR + 20, winBot);
+      ctx.lineTo(cx - archR + 90, winBot);
+      ctx.lineTo(cx + archR, winTop + 120);
+      ctx.lineTo(cx + archR - 70, winTop + 120);
+      ctx.closePath();
+      ctx.fill();
+
+      // Wooden window mullions (elegant crossbars + arch spokes)
+      ctx.strokeStyle = '#533018';
+      ctx.lineWidth = 8;
+      // Vertical center mullion
+      ctx.beginPath();
+      ctx.moveTo(cx, winTop);
+      ctx.lineTo(cx, winBot);
+      // Horizontal transom + lower bar
+      ctx.moveTo(cx - archR, archCy);
+      ctx.lineTo(cx + archR, archCy);
+      ctx.moveTo(cx - archR, archCy + 175);
+      ctx.lineTo(cx + archR, archCy + 175);
+      // Arch radial muntins
+      ctx.moveTo(cx, archCy);
+      ctx.lineTo(cx - archR * 0.72, archCy - archR * 0.72);
+      ctx.moveTo(cx, archCy);
+      ctx.lineTo(cx + archR * 0.72, archCy - archR * 0.72);
+      ctx.stroke();
+
+      // Subtle inner warm edge on mullions
+      ctx.strokeStyle = 'rgba(246, 210, 155, 0.25)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(cx + 4, winTop);
+      ctx.lineTo(cx + 4, winBot);
+      ctx.moveTo(cx - archR, archCy - 4);
+      ctx.lineTo(cx + archR, archCy - 4);
+      ctx.stroke();
+
+      ctx.restore(); // end glass clip
+
+      // Protruding wooden window sill
+      ctx.fillStyle = '#734525';
+      ctx.fillRect(cx - archR - 24, winBot + 2, winW + 48, 18);
+      ctx.fillStyle = 'rgba(255, 232, 185, 0.28)';
+      ctx.fillRect(cx - archR - 24, winBot + 2, winW + 48, 3);
+      ctx.fillStyle = 'rgba(18, 8, 3, 0.42)';
+      ctx.fillRect(cx - archR - 20, winBot + 20, winW + 40, 8);
+      ctx.restore();
+    }
+
+    drawPilasterAndSconce(ctx, x) {
+      if (x < -120 || x > W + 120) return;
+      ctx.save();
+      // Vertical timber corridor column/pilaster
+      const colW = 52;
+      const g = ctx.createLinearGradient(x - colW / 2, 0, x + colW / 2, 0);
+      g.addColorStop(0, '#3a2011');
+      g.addColorStop(0.35, '#683d21');
+      g.addColorStop(0.7, '#4d2b16');
+      g.addColorStop(1, '#2a160b');
+      ctx.fillStyle = g;
+      ctx.fillRect(x - colW / 2, RAIL_Y - 12, colW, FLOOR_Y - RAIL_Y + 12);
+
+      // Subtle column fluting lines
+      ctx.strokeStyle = 'rgba(20, 9, 3, 0.35)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x - 10, RAIL_Y + 10);
+      ctx.lineTo(x - 10, FLOOR_Y - 30);
+      ctx.moveTo(x + 10, RAIL_Y + 10);
+      ctx.lineTo(x + 10, FLOOR_Y - 30);
+      ctx.stroke();
+
+      // Warm brass corridor wall sconce
+      const sy = 480;
+      const glow = ctx.createRadialGradient(x, sy - 18, 4, x, sy - 18, 92);
+      glow.addColorStop(0, 'rgba(255, 224, 140, 0.42)');
+      glow.addColorStop(0.45, 'rgba(255, 185, 90, 0.14)');
+      glow.addColorStop(1, 'rgba(255, 160, 60, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(x, sy - 18, 92, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Brass wall bracket + frosted glass globe
+      ctx.fillStyle = '#c9933c';
+      ctx.fillRect(x - 7, sy, 14, 22);
+      ctx.fillStyle = '#f2cf7e';
+      ctx.fillRect(x - 12, sy - 4, 24, 5);
+      ctx.fillStyle = '#fff5d1';
+      ctx.beginPath();
+      ctx.ellipse(x, sy - 17, 11, 14, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(212, 161, 72, 0.7)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    drawCeilingBeamAndRail(ctx, cameraX, firstStation, lastStation) {
+      ctx.save();
+      // --- Plain Solid Wooden Wall Fascia above the Hanging Rod (0 -> RAIL_Y - 8) ---
+      const wallBot = RAIL_Y - 10;
+      const woodGrad = ctx.createLinearGradient(0, 0, 0, wallBot);
+      woodGrad.addColorStop(0, '#5a341c');
+      woodGrad.addColorStop(0.26, '#7a4a2a');
+      woodGrad.addColorStop(0.68, '#6e4022');
+      woodGrad.addColorStop(0.92, '#4d2b15');
+      woodGrad.addColorStop(1, '#30190b');
+      ctx.fillStyle = woodGrad;
+      ctx.fillRect(0, 0, W, wallBot);
+
+      // Fine horizontal warm oak wood grain streaks across the plain fascia wall
+      ctx.strokeStyle = 'rgba(34, 16, 6, 0.16)';
+      ctx.lineWidth = 1.4;
+      for (let gy = 14; gy < wallBot - 16; gy += 13) {
+        ctx.beginPath();
+        ctx.moveTo(0, gy);
+        for (let gx = 60; gx <= W; gx += 60) {
+          const wave = Math.sin((gx + cameraX * 0.25) * 0.012 + gy * 0.35) * 2.2;
+          ctx.lineTo(gx, gy + wave);
+        }
+        ctx.stroke();
+      }
+
+      // Subtle vertical carpentry plank joints scrolling slowly across the fascia
+      const fasciaW = 240;
+      const fStart = Math.floor(cameraX / fasciaW) - 1;
+      const fEnd = Math.ceil((cameraX + W) / fasciaW) + 1;
+      for (let i = fStart; i <= fEnd; i++) {
+        const fx = i * fasciaW - cameraX;
+        ctx.fillStyle = 'rgba(26, 12, 4, 0.22)';
+        ctx.fillRect(fx, 0, 2, wallBot - 14);
+        ctx.fillStyle = 'rgba(255, 224, 172, 0.08)';
+        ctx.fillRect(fx + 2, 0, 1.5, wallBot - 14);
+      }
+
+      // Recessed carved inner decorative frame border inside the wooden fascia
+      ctx.strokeStyle = 'rgba(24, 10, 3, 0.35)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(12, 10, W - 24, wallBot - 28);
+      ctx.strokeStyle = 'rgba(246, 208, 148, 0.16)';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(14, 12, W - 28, wallBot - 32);
+
+      // Decorative brass corner nails on the wooden fascia plaque
+      [[24, 22], [W - 24, 22], [24, wallBot - 28], [W - 24, wallBot - 28]].forEach(([nx, ny]) => {
+        ctx.fillStyle = '#381e0e';
+        ctx.beginPath();
+        ctx.arc(nx + 1, ny + 1.5, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#dfb25c';
+        ctx.beginPath();
+        ctx.arc(nx, ny, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fff1be';
+        ctx.beginPath();
+        ctx.arc(nx - 1.2, ny - 1.2, 1.4, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Carved lower wood molding lip right above the brass hanger rod
+      const moldGrad = ctx.createLinearGradient(0, wallBot - 14, 0, wallBot + 2);
+      moldGrad.addColorStop(0, '#82502d');
+      moldGrad.addColorStop(0.5, '#4b2a14');
+      moldGrad.addColorStop(1, '#1e0f07');
+      ctx.fillStyle = moldGrad;
+      ctx.fillRect(0, wallBot - 14, W, 16);
+      ctx.fillStyle = 'rgba(255, 226, 175, 0.24)';
+      ctx.fillRect(0, wallBot - 14, W, 2);
+
+      // Soft cast shadow under the wooden fascia wall onto the corridor wall
+      ctx.fillStyle = 'rgba(14, 6, 2, 0.42)';
+      ctx.fillRect(0, wallBot + 2, W, 10);
+
+      // Continuous horizontal brass hanger rail bar
+      const railGrad = ctx.createLinearGradient(0, RAIL_Y - 6, 0, RAIL_Y + 6);
+      railGrad.addColorStop(0, '#8d5d1a');
+      railGrad.addColorStop(0.3, '#fae39c');
+      railGrad.addColorStop(0.65, '#cfa048');
+      railGrad.addColorStop(1, '#68410f');
+      ctx.fillStyle = railGrad;
+      ctx.fillRect(0, RAIL_Y - 5, W, 11);
+
+      // Rail mounting brackets anchored into the bottom of the wooden fascia
+      const brSpacing = 190;
+      const startBr = Math.floor(cameraX / brSpacing) - 1;
+      const endBr = Math.ceil((cameraX + W) / brSpacing) + 1;
+      for (let i = startBr; i <= endBr; i++) {
+        const bx = i * brSpacing - cameraX;
+        ctx.fillStyle = '#3b2414';
+        ctx.fillRect(bx - 5, wallBot - 4, 10, 18);
+        ctx.fillStyle = '#e5be6c';
+        ctx.beginPath();
+        ctx.arc(bx, RAIL_Y, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Draw each station's brass rolling trolley carriage + hanging hook
+      for (let s = firstStation; s <= lastStation; s++) {
+        const tx = s * STATION_SPACING + W * 0.5 - cameraX;
+        if (tx < -80 || tx > W + 80) continue;
+
+        // Two brass trolley wheels riding on the track rail
+        [-14, 14].forEach(ox => {
+          ctx.fillStyle = '#2d1a0d';
+          ctx.beginPath();
+          ctx.arc(tx + ox, RAIL_Y - 5, 7, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#e7be6a';
+          ctx.beginPath();
+          ctx.arc(tx + ox, RAIL_Y - 5, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // Brass carriage housing + curved hanger hook
+        ctx.fillStyle = '#c58f37';
+        ctx.beginPath();
+        ctx.roundRect(tx - 20, RAIL_Y - 2, 40, 14, 5);
+        ctx.fill();
+        ctx.strokeStyle = '#6d4411';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // Hook collar & ring where rope ties
+        ctx.strokeStyle = '#e9c372';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(tx, RAIL_Y + 12);
+        ctx.lineTo(tx, RAIL_Y + 23);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(tx, RAIL_Y + 28, 6.5, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Volumetric sunlit rays & floating dust motes rendered softly OVER background
+    drawAtmosphericLight(ctx, cameraX) {
+      const firstStation = Math.floor((cameraX - STATION_SPACING) / STATION_SPACING);
+      const lastStation = Math.ceil((cameraX + W + STATION_SPACING) / STATION_SPACING);
+
+      ctx.save();
+      for (let s = firstStation; s <= lastStation; s++) {
+        const cx = s * STATION_SPACING + W * 0.5 - cameraX;
+        const beamGrad = ctx.createLinearGradient(cx - 110, 310, cx + 190, FLOOR_Y + 60);
+        beamGrad.addColorStop(0, 'rgba(255, 240, 195, 0.12)');
+        beamGrad.addColorStop(0.55, 'rgba(255, 228, 165, 0.05)');
+        beamGrad.addColorStop(1, 'rgba(255, 220, 140, 0)');
+        ctx.fillStyle = beamGrad;
+        ctx.beginPath();
+        ctx.moveTo(cx - 130, 330);
+        ctx.lineTo(cx + 120, 330);
+        ctx.lineTo(cx + 260, FLOOR_Y + 90);
+        ctx.lineTo(cx - 10, FLOOR_Y + 90);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Soft floating sunlit dust motes
+      for (const m of this.motes) {
+        const alpha = 0.16 + Math.sin(m.phase) * 0.12;
+        ctx.fillStyle = `rgba(255, 242, 200, ${alpha})`;
+        ctx.beginPath();
+        ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+
+  // =========================================================================
+  // 9. MAIN GAME CONTROLLER (Infinite Corridor Stations + Precision Slicing)
+  // =========================================================================
+  const State = { INTRO: 0, TRANSITION: 1, ENTER: 2, CUTTING: 3, RESULT: 4 };
+
+  class Game {
+    constructor() {
+      this.corridor = new CorridorRenderer();
+      this.particles = new ParticleSystem();
+
+      this.stationIndex = 0; // 0, 1, 2... along infinite corridor
+      this.cameraX = 0;
+      this.camFromX = 0;
+      this.camTargetX = 0;
+      this.camT = 1;
+
+      this.pieces = [];
+      this.prevStationPieces = []; // Kept briefly so previous station glides off-screen smoothly
+      this.prevStationRope = null;
+      this.history = [];
+      this.rope = null;
+      this.originalArea = 1;
+
+      this.state = State.INTRO;
+      this.score = 0;
+      this.level = 0;
+      this.diffIndex = 1; // 0: Easy, 1: Medium, 2: Hard
+      this.question = null;
+      this.lastShapeName = null;
+      this.lastColor = null;
+
+      this.shake = 0;
+      this.dragging = false;
+      this.dragPts = [];
+      this.enterTimer = 0;
+      this.toastTimer = 0;
+      this.lastTime = performance.now();
+
+      this.initDifficultyUI();
+      this.bindUI();
+      this.bindInput();
+      this.preparePreviewStation();
+    }
+
+    // Populates the 3 graphic difficulty icons on the start range bar & engraved header
+    initDifficultyUI() {
+      for (let i = 0; i < 3; i++) {
+        const host = document.getElementById(`stopIcon${i}`);
+        if (host) host.innerHTML = DIFF_ICONS[i];
+      }
+      this.updateDiffBadge();
+    }
+
+    // Show a live hanging plate behind the start overlay so the corridor feels alive immediately!
+    preparePreviewStation() {
+      this.stationIndex = 0;
+      this.cameraX = 0;
+      this.spawnPlateAtStation(0, 'hexagon', PLATE_COLORS[2], 350);
+      this.rope.end = { x: this.rope.anchor.x + 18, y: this.rope.anchor.y + this.rope.restLength };
+      this.rope.vel = { x: 85, y: 0 };
+    }
+
+    bindUI() {
+      const rangeEl = document.getElementById('diffRange');
+      rangeEl.addEventListener('input', () => {
+        sfx.unlock();
+        this.diffIndex = parseInt(rangeEl.value, 10);
+        this.updateDiffBadge();
+      });
+
+      document.querySelectorAll('.diffStopIcon').forEach(el => {
+        el.addEventListener('click', () => {
+          sfx.unlock();
+          this.diffIndex = parseInt(el.dataset.d, 10);
+          rangeEl.value = String(this.diffIndex);
+          this.updateDiffBadge();
+        });
+      });
+
+      document.getElementById('diffBadge').addEventListener('click', () => {
+        sfx.unlock();
+        if (this.state === State.INTRO) return;
+        this.diffIndex = (this.diffIndex + 1) % DIFFS.length;
+        rangeEl.value = String(this.diffIndex);
+        this.updateDiffBadge();
+        this.showToast(`Mode: ${DIFFS[this.diffIndex].hint}`);
+      });
+
+      document.getElementById('soundBtn').addEventListener('click', () => {
+        sfx.unlock();
+        sfx.toggle();
+      });
+
+      document.getElementById('playBtn').addEventListener('click', () => {
+        sfx.unlock();
+        document.getElementById('startOverlay').style.display = 'none';
+        this.updateDiffBadge();
+        this.startFirstLevel();
+      });
+
+      document.getElementById('validateBtn').addEventListener('click', () => {
+        sfx.unlock();
+        this.validate();
+      });
+
+      document.getElementById('restartBtn').addEventListener('click', () => {
+        sfx.unlock();
+        this.restartCurrentStation();
+      });
+
+      document.getElementById('undoBtn').addEventListener('click', () => {
+        sfx.unlock();
+        this.undo();
+      });
+
+      document.getElementById('retryBtn').addEventListener('click', () => {
+        sfx.unlock();
+        document.getElementById('resultOverlay').style.display = 'none';
+        this.restartCurrentStation();
+      });
+
+      document.getElementById('continueBtn').addEventListener('click', () => {
+        sfx.unlock();
+        document.getElementById('resultOverlay').style.display = 'none';
+        this.advanceToNextStation();
+      });
+    }
+
+    updateDiffBadge() {
+      const tier = DIFFS[this.diffIndex];
+      const badge = document.getElementById('diffBadge');
+      const iconHost = document.getElementById('diffIconHost');
+      const pips = document.querySelectorAll('#diffPips .diffPip');
+      const rangeEl = document.getElementById('diffRange');
+
+      // Update engraved wooden header color-coded graphic emblem (no text!)
+      badge.style.color = tier.color;
+      badge.style.borderColor = tier.color;
+      badge.style.boxShadow = `inset 0 2px 5px rgba(10,4,1,0.65), 0 0 10px ${tier.color}44`;
+      iconHost.innerHTML = DIFF_ICONS[this.diffIndex];
+
+      pips.forEach((pip, idx) => {
+        const lit = idx <= this.diffIndex;
+        pip.style.background = lit ? tier.color : 'rgba(255, 240, 210, 0.18)';
+        pip.style.boxShadow = lit ? `0 0 6px ${tier.color}` : 'none';
+      });
+
+      // Update start screen draggable range slider & graphic icons
+      if (rangeEl) {
+        rangeEl.value = String(this.diffIndex);
+        rangeEl.style.setProperty('--thumb-ring', tier.color);
+      }
+      document.querySelectorAll('.diffStopIcon').forEach((el, i) => {
+        el.classList.toggle('active', i === this.diffIndex);
+      });
+      const meta = document.getElementById('diffVisualMeta');
+      if (meta) {
+        meta.innerHTML = `<span class="diffShapePreview" style="border-color:${tier.color}88; color:${tier.color}">${tier.previewSvg}<span style="color:#fdf7ec">${tier.hint}</span></span>`;
+      }
+    }
+
+    updateHUDCounts() {
+      document.getElementById('lvlNum').textContent = this.level;
+      document.getElementById('scoreNum').textContent = this.score;
+      document.getElementById('cutsPill').textContent = `Pieces: ${this.pieces.length}`;
+      const undoBtn = document.getElementById('undoBtn');
+      undoBtn.classList.toggle('disabled', this.history.length === 0 || this.state !== State.CUTTING);
+      document.getElementById('validateBtn').classList.toggle('ready', this.pieces.length >= 2 && this.state === State.CUTTING);
+    }
+
+    showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(this._toastTimeout);
+      this._toastTimeout = setTimeout(() => el.classList.remove('show'), 2100);
+    }
+
+    bindInput() {
+      const toWorld = (clientX, clientY) => {
+        const r = canvas.getBoundingClientRect();
+        const sx = ((clientX - r.left) / r.width) * W;
+        const sy = ((clientY - r.top) / r.height) * H;
+        return { x: sx + this.cameraX, y: sy };
+      };
+
+      canvas.addEventListener('pointerdown', e => {
+        sfx.unlock();
+        if (this.state !== State.CUTTING) return;
+        e.preventDefault();
+        canvas.setPointerCapture(e.pointerId);
+        this.dragging = true;
+        this.dragPts = [toWorld(e.clientX, e.clientY)];
+      });
+
+      canvas.addEventListener('pointermove', e => {
+        if (!this.dragging) return;
+        const p = toWorld(e.clientX, e.clientY);
+        const last = this.dragPts[this.dragPts.length - 1];
+        if (!last || Math.hypot(p.x - last.x, p.y - last.y) > 4) {
+          this.dragPts.push(p);
+          this.particles.sliceSpark(p.x + (Math.random() - 0.5) * 6, p.y + (Math.random() - 0.5) * 6);
+        }
+      });
+
+      const endDrag = () => {
+        if (!this.dragging) return;
+        this.dragging = false;
+        this.finishDrag();
+        this.dragPts = [];
+        for (const p of this.pieces) p.isCutHighlight = false;
+      };
+
+      canvas.addEventListener('pointerup', endDrag);
+      canvas.addEventListener('pointercancel', endDrag);
+      window.addEventListener('pointerup', endDrag);
+    }
+
+    finishDrag() {
+      if (this.dragPts.length < 2) return;
+      const a = this.dragPts[0];
+      const b = this.dragPts[this.dragPts.length - 1];
+      if (Math.hypot(b.x - a.x, b.y - a.y) < 34) return;
+      this.applyFiniteCut(a, b);
+    }
+
+    /**
+     * Applies cut ONLY to the piece(s) that the user's finite drag segment [worldA, worldB]
+     * genuinely passes through — never slicing untouched pieces on the floor or hanging above!
+     */
+    applyFiniteCut(worldA, worldB) {
+      this.history.push(this.pieces.map(p => this.clonePiece(p)));
+
+      let cutCount = 0;
+      const newPieces = [];
+      const burstPts = [];
+
+      // Blade unit vector for subtle crisp separation impulse
+      const bdx = worldB.x - worldA.x, bdy = worldB.y - worldA.y;
+      const blen = Math.hypot(bdx, bdy) || 1;
+      const bnx = -bdy / blen, bny = bdx / blen;
+
+      for (const piece of this.pieces) {
+        const hitTest = testFiniteSegmentOnPiece(worldA, worldB, piece);
+        if (!hitTest.hit) {
+          newPieces.push(piece);
+          continue;
+        }
+
+        const subPolys = splitPolygonByLine(piece.local, hitTest.la, hitTest.lb);
+        if (!subPolys || subPolys.length < 2) {
+          newPieces.push(piece);
+          continue;
+        }
+
+        cutCount++;
+        // Record midpoint for particle burst right along the sliced plate seam
+        burstPts.push({ x: piece.position.x, y: piece.position.y, color: piece.color });
+
+        // Determine which resulting sub-polygon retains the rope grommet anchor
+        let anchorIdx = -1;
+        if (piece.hanging && piece.anchorLocal) {
+          // Exact point-in-polygon match first
+          for (let i = 0; i < subPolys.length; i++) {
+            if (pointInPoly(piece.anchorLocal, subPolys[i])) {
+              anchorIdx = i;
+              break;
+            }
+          }
+          // Tie-breaker if cut passed directly through grommet center: nearest centroid
+          if (anchorIdx === -1) {
+            let bestDist = Infinity;
+            for (let i = 0; i < subPolys.length; i++) {
+              const c = polyCentroid(subPolys[i]);
+              const d = Math.hypot(c.x - piece.anchorLocal.x, c.y - piece.anchorLocal.y);
+              if (d < bestDist) { bestDist = d; anchorIdx = i; }
+            }
+          }
+        }
+
+        subPolys.forEach((poly, idx) => {
+          const c = polyCentroid(poly);
+          const localRecentered = poly.map(p => ({ x: p.x - c.x, y: p.y - c.y }));
+          const rotC = rot(c, piece.rotation);
+          const worldCenter = {
+            x: piece.position.x + rotC.x,
+            y: piece.position.y + rotC.y
+          };
+          const np = new Piece(localRecentered, worldCenter, piece.rotation, piece.color);
+
+          // Gentle outward nudge away from cut line so plates part naturally
+          const sideSign = ((worldCenter.x - worldA.x) * bnx + (worldCenter.y - worldA.y) * bny) >= 0 ? 1 : -1;
+          np.velocity = {
+            x: piece.velocity.x + bnx * sideSign * 42 + (Math.random() - 0.5) * 18,
+            y: piece.velocity.y + bny * sideSign * 30 - 15
+          };
+          np.angularVelocity = piece.angularVelocity + sideSign * (0.35 + Math.random() * 0.55);
+
+          if (idx === anchorIdx) {
+            np.hanging = true;
+            np.anchorLocal = { x: piece.anchorLocal.x - c.x, y: piece.anchorLocal.y - c.y };
+            // Give the rope a subtle responsive recoil swing
+            this.rope.vel.x += bnx * sideSign * 55;
+          }
+          newPieces.push(np);
+        });
+      }
+
+      if (cutCount > 0) {
+        this.pieces = newPieces;
+        sfx.playSlice();
+        for (const bp of burstPts) {
+          this.particles.burstWorld(bp.x, bp.y, bp.color, 14, { speed: 220, life: 0.55, gravity: 480, size: 6 });
+          this.particles.burstWorld(bp.x, bp.y, '#fff2c2', 12, { speed: 260, life: 0.4, gravity: 180, size: 4, kind: 'spark' });
+        }
+        this.shake = 7.5;
+        this.updateHUDCounts();
+      } else {
+        this.history.pop();
+      }
+    }
+
+    clonePiece(p) {
+      const np = new Piece(p.local.map(pt => ({ x: pt.x, y: pt.y })), { x: p.position.x, y: p.position.y }, p.rotation, p.color);
+      np.velocity = { x: p.velocity.x, y: p.velocity.y };
+      np.angularVelocity = p.angularVelocity;
+      np.hanging = p.hanging;
+      np.grounded = p.grounded;
+      np.anchorLocal = p.anchorLocal ? { x: p.anchorLocal.x, y: p.anchorLocal.y } : null;
+      return np;
+    }
+
+    undo() {
+      if (this.state !== State.CUTTING || this.history.length === 0) return;
+      this.pieces = this.history.pop();
+      this.updateHUDCounts();
+      this.showToast('Last cut undone');
+    }
+
+    pickQuestion() {
+      const tier = this.diffIndex;
+      // Match questions specifically curated for the selected difficulty tier
+      let pool = questionBank.filter(q => tier >= q.minTier && tier <= q.maxTier);
+      if (pool.length === 0) pool = questionBank.filter(q => q.minTier <= tier);
+      let nextQ = pool[Math.floor(Math.random() * pool.length)];
+      if (this.question && pool.length > 1 && nextQ.html === this.question.html) {
+        nextQ = pool[(pool.indexOf(nextQ) + 1) % pool.length];
+      }
+      this.question = nextQ;
+      this.renderQuestionCard();
+    }
+
+    renderQuestionCard() {
+      const q = this.question;
+      const tag = document.getElementById('qTag');
+      tag.textContent = q.tag;
+      tag.className = `qTag ${q.tagClass || ''}`;
+      document.getElementById('instrText').innerHTML = q.html;
+      document.getElementById('instrSub').textContent = q.sub;
+
+      const card = document.getElementById('questionCard');
+      card.classList.remove('pop');
+      void card.offsetWidth;
+      card.classList.add('pop');
+    }
+
+    spawnPlateAtStation(stationIdx, shapeName, color, targetDiameter) {
+      const stationCenterX = stationIdx * STATION_SPACING + W * 0.5;
+      const localPts = buildNormalizedShape(shapeName, targetDiameter);
+      const topLocal = topAttachPoint(localPts);
+      const bounds = polyBounds(localPts);
+
+      // Compute exact rope length so the hanging plate ALWAYS centers in the golden window sweet spot (y ≈ 595)
+      const anchor = { x: stationCenterX, y: RAIL_Y + 32 };
+      const desiredCenterY = 595;
+      const ropeLen = Math.max(120, Math.min(255, desiredCenterY + topLocal.y - anchor.y));
+
+      this.rope = new Rope(anchor, ropeLen);
+      // Gentle pendulum drop entrance strictly inside station center
+      this.rope.end = {
+        x: anchor.x + (Math.random() > 0.5 ? 1 : -1) * (24 + Math.random() * 20),
+        y: anchor.y + ropeLen * 0.48
+      };
+      this.rope.vel = { x: (Math.random() - 0.5) * 35, y: 110 };
+
+      const main = new Piece(localPts, { x: this.rope.end.x, y: this.rope.end.y - topLocal.y }, (Math.random() - 0.5) * 0.12, color);
+      main.hanging = true;
+      main.anchorLocal = topLocal;
+
+      // Ensure bottom of plate starts cleanly well above floor
+      const bottomY = anchor.y + ropeLen + (bounds.maxY - topLocal.y);
+      if (bottomY > FLOOR_Y - 110) {
+        this.rope.restLength -= (bottomY - (FLOOR_Y - 110));
+      }
+
+      this.pieces = [main];
+      this.history = [];
+      this.originalArea = main.area;
+    }
+
+    startFirstLevel() {
+      this.level = 1;
+      this.stationIndex = 0;
+      this.cameraX = 0;
+      this.camTargetX = 0;
+      this.camT = 1;
+      this.pickQuestion();
+      this.setupFreshStation(false);
+    }
+
+    restartCurrentStation() {
+      if (this.state === State.INTRO || this.state === State.TRANSITION) return;
+      document.getElementById('resultOverlay').style.display = 'none';
+      this.cameraX = this.stationIndex * STATION_SPACING;
+      this.setupFreshStation(true);
+      this.showToast('Fresh plate hung!');
+    }
+
+    advanceToNextStation() {
+      // Preserve current station's pieces/rope so they glide gracefully out to the left
+      this.prevStationPieces = this.pieces;
+      this.prevStationRope = this.rope;
+
+      this.level++;
+      this.stationIndex++;
+
+      this.pickQuestion();
+      this.setupFreshStation(false);
+
+      // Trigger smooth glide to the right down the infinite wooden corridor
+      this.camFromX = this.cameraX;
+      this.camTargetX = this.stationIndex * STATION_SPACING;
+      this.camT = 0;
+      this.state = State.TRANSITION;
+      sfx.playGlide();
+    }
+
+    setupFreshStation(reusePlate) {
+      const tier = DIFFS[this.diffIndex];
+      const poolShapes = tier.shapes;
+      let shapeName = (reusePlate && this.lastShapeName)
+        ? this.lastShapeName
+        : poolShapes[Math.floor(Math.random() * poolShapes.length)];
+      if (!reusePlate && poolShapes.length > 1 && shapeName === this.lastShapeName) {
+        shapeName = poolShapes[(poolShapes.indexOf(shapeName) + 1) % poolShapes.length];
+      }
+      const color = (reusePlate && this.lastColor)
+        ? this.lastColor
+        : PLATE_COLORS[Math.floor(Math.random() * PLATE_COLORS.length)];
+
+      this.lastShapeName = shapeName;
+      this.lastColor = color;
+
+      const targetDiam = tier.minDiam + Math.random() * (tier.maxDiam - tier.minDiam);
+      this.spawnPlateAtStation(this.stationIndex, shapeName, color, targetDiam);
+      this.state = State.ENTER;
+      this.enterTimer = 0;
+      this.updateHUDCounts();
+    }
+
+    validate() {
+      if (this.state !== State.CUTTING) return;
+      if (this.pieces.length < 2) {
+        this.showToast('Slice the plate at least once before checking!');
+        return;
+      }
+
+      const tol = DIFFS[this.diffIndex].tol;
+      const pieceData = this.pieces.map(p => ({
+        perc: (p.area / this.originalArea) * 100,
+        hanging: p.hanging,
+        color: p.color
+      }));
+      const percs = pieceData.map(d => d.perc);
+      const hangingTotal = pieceData.filter(d => d.hanging).reduce((s, d) => s + d.perc, 0);
+      const fallenTotal = pieceData.filter(d => !d.hanging).reduce((s, d) => s + d.perc, 0);
+
+      let pass = false;
+      let errMag = 999;
+
+      const q = this.question;
+      if (q.type === 'hanging') {
+        errMag = Math.abs(hangingTotal - q.target);
+        pass = errMag <= tol;
+      } else if (q.type === 'drop') {
+        errMag = Math.abs(fallenTotal - q.target);
+        pass = errMag <= tol;
+      } else if (q.type === 'partition' || q.type === 'exactParts') {
+        const match = matchPartition(percs, q.targets, tol, q.type === 'exactParts');
+        if (match) {
+          pass = true;
+          errMag = match.err;
+        }
+      } else if (q.type === 'stat') {
+        pass = q.check(percs, tol);
+        errMag = pass ? tol * 0.25 : 50;
+      }
+
+      const stars = !pass ? 0 : (errMag <= Math.max(0.9, tol * 0.34) ? 3 : errMag <= tol * 0.72 ? 2 : 1);
+      const isPerfect = stars === 3;
+      const grade = !pass ? 'Try Again' : (stars === 3 ? 'Masterful!' : stars === 2 ? 'Great Cut!' : 'Nice!');
+
+      let pts = 0;
+      if (pass) {
+        pts = Math.max(30, Math.round((110 - errMag * 5) * (1 + this.diffIndex * 0.35)));
+        this.score += pts;
+        sfx.playSuccess(isPerfect);
+        this.particles.confettiCannon(isPerfect);
+      } else {
+        sfx.playFail();
+      }
+
+      this.updateHUDCounts();
+      this.showResultModal({ pass, stars, grade, pts, pieceData, hangingTotal, fallenTotal, tol });
+      this.state = State.RESULT;
+    }
+
+    /**
+     * Renders a clean, graphical, low-text visual breakdown on a transparent overlay
+     * so players immediately see WHY they passed or missed while keeping the cut plate visible!
+     */
+    showResultModal({ pass, stars, grade, pts, pieceData, hangingTotal, fallenTotal, tol }) {
+      const overlay = document.getElementById('resultOverlay');
+      const card = document.getElementById('resultCard');
+      const starsHost = document.getElementById('resultStars');
+      const title = document.getElementById('resultTitle');
+      const ptsPill = document.getElementById('resultPoints');
+      const visHost = document.getElementById('resultVisual');
+      const retryBtn = document.getElementById('retryBtn');
+      const contBtn = document.getElementById('continueBtn');
+
+      // Re-trigger spring slide-up animation cleanly
+      card.style.animation = 'none';
+      void card.offsetWidth;
+      card.style.animation = '';
+
+      // 1) Animated Graphical 3-Star Rating
+      starsHost.innerHTML = '';
+      for (let i = 0; i < 3; i++) {
+        const lit = i < stars;
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('width', lit ? '26' : '22');
+        svg.setAttribute('height', lit ? '26' : '22');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.classList.add('starPop');
+        svg.style.animationDelay = `${i * 0.09}s`;
+        svg.innerHTML = `<polygon points="12 2 15.1 8.3 22 9.3 17 14.1 18.2 21 12 17.7 5.8 21 7 14.1 2 9.3 8.9 8.3" fill="${lit ? '#ffd166' : 'rgba(255,255,255,0.14)'}" stroke="${lit ? '#fff2be' : 'rgba(255,255,255,0.22)'}" stroke-width="1.5"/>`;
+        starsHost.appendChild(svg);
+      }
+
+      title.textContent = grade;
+      title.style.color = pass ? '#fae4a5' : '#ff9f94';
+      ptsPill.style.display = pass ? 'inline-block' : 'none';
+      ptsPill.textContent = `+${pts}`;
+
+      // 2) Graphical Result Visualizer (Precision Meter OR Aligned Target-vs-Cut Stacked Bars)
+      const q = this.question;
+      const baseColor = pieceData[0] ? pieceData[0].color : '#e89b3c';
+      const sortedPieces = pieceData.slice().sort((a, b) => b.perc - a.perc);
+
+      if (q.type === 'hanging' || q.type === 'drop') {
+        const actual = q.type === 'hanging' ? hangingTotal : fallenTotal;
+        const target = q.target;
+        const zoneL = Math.max(0, target - tol);
+        const zoneW = Math.min(100, target + tol) - zoneL;
+        const iconSvg = q.type === 'hanging'
+          ? `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 3v6a4 4 0 1 0 4 4"/></svg>`
+          : `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 4v14"/><polyline points="6 13 12 19 18 13"/></svg>`;
+
+        visHost.innerHTML = `
+          <div class="visRow">
+            <div class="visRowIcon" title="${q.type === 'hanging' ? 'Hanging' : 'Dropped'}">${iconSvg}</div>
+            <div style="flex:1" class="meterWrap">
+              <div class="meterTrack">
+                <div class="meterFill" style="width:${Math.min(100, actual).toFixed(1)}%; background:linear-gradient(90deg, ${shadeHex(baseColor, -0.1)}, ${shadeHex(baseColor, 0.22)});"></div>
+                <div class="meterZone" style="left:${zoneL.toFixed(1)}%; width:${zoneW.toFixed(1)}%;"></div>
+                <div class="meterTargetPin" style="left:${target.toFixed(1)}%;">⚑ ${Math.round(target)}%</div>
+                <div class="meterActualDot" style="left:${Math.min(99, Math.max(1, actual)).toFixed(1)}%; border-color:${pass ? '#228b54' : '#c93b3b'};"></div>
+                <div class="meterActualPin" style="left:${Math.min(94, Math.max(6, actual)).toFixed(1)}%; color:${pass ? '#9ff2c8' : '#ffb4a8'};">${actual.toFixed(0)}%</div>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (q.type === 'partition' || q.type === 'exactParts') {
+        const sortedTargets = q.targets.slice().sort((a, b) => b - a);
+        const targetSegs = sortedTargets.map(t =>
+          `<div class="visSeg targetSeg" style="width:${t.toFixed(1)}%">${t >= 11 ? Math.round(t) + '%' : ''}</div>`
+        ).join('');
+        const actualSegs = sortedPieces.map((d, idx) => {
+          const shade = shadeHex(d.color, idx % 2 === 0 ? 0.14 : -0.1);
+          return `<div class="visSeg ${d.hanging ? 'hangDot' : ''}" style="width:${d.perc.toFixed(1)}%; background:${shade};">${d.perc >= 11 ? Math.round(d.perc) + '%' : ''}</div>`;
+        }).join('');
+
+        visHost.innerHTML = `
+          <div class="visRow">
+            <div class="visRowIcon" title="Target"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg></div>
+            <div class="visTrack">${targetSegs}</div>
+          </div>
+          <div class="visRow">
+            <div class="visRowIcon" title="Your Cut"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/></svg></div>
+            <div class="visTrack">${actualSegs}</div>
+          </div>
+        `;
+      } else {
+        // Visual geometry proportion strip for stat challenges
+        const actualSegs = sortedPieces.map((d, idx) => {
+          const shade = shadeHex(d.color, idx % 2 === 0 ? 0.16 : -0.1);
+          return `<div class="visSeg ${d.hanging ? 'hangDot' : ''}" style="width:${d.perc.toFixed(1)}%; background:${shade};">${d.perc >= 10 ? Math.round(d.perc) + '%' : ''}</div>`;
+        }).join('');
+        const statusIcon = pass
+          ? `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#8ff0bd" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>`
+          : `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#ff9f94" stroke-width="3"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`;
+        visHost.innerHTML = `
+          <div class="visRow">
+            <div class="visRowIcon">${statusIcon}</div>
+            <div class="visTrack" style="height:28px;">${actualSegs}</div>
+          </div>
+        `;
+      }
+
+      retryBtn.style.display = pass ? 'none' : 'inline-flex';
+      contBtn.textContent = pass ? 'Next Station ➜' : 'Skip ➜';
+      overlay.style.display = 'flex';
+    }
+
+    physicsStep(dt) {
+      // Smooth corridor glide transition between stations
+      if (this.state === State.TRANSITION) {
+        this.camT = Math.min(1, this.camT + dt / 1.05);
+        // Smooth cubic ease-in-out
+        const ease = this.camT < 0.5
+          ? 4 * this.camT * this.camT * this.camT
+          : 1 - Math.pow(-2 * this.camT + 2, 3) / 2;
+        this.cameraX = this.camFromX + (this.camTargetX - this.camFromX) * ease;
+        if (this.camT >= 1) {
+          this.cameraX = this.camTargetX;
+          this.prevStationPieces = [];
+          this.prevStationRope = null;
+          this.state = State.ENTER;
+          this.enterTimer = 0;
+        }
+      }
+
+      // Active station rope & hanging plate physics
+      const hangingPiece = this.pieces.find(p => p.hanging);
+      if (hangingPiece && this.rope) {
+        this.rope.update(dt);
+        const anchorOffset = rot(hangingPiece.anchorLocal || { x: 0, y: 0 }, hangingPiece.rotation);
+        hangingPiece.position.x = this.rope.end.x - anchorOffset.x;
+        hangingPiece.position.y = this.rope.end.y - anchorOffset.y;
+        const targetRot = Math.max(-0.42, Math.min(0.42, this.rope.vel.x * 0.00075));
+        hangingPiece.rotation += (targetRot - hangingPiece.rotation) * Math.min(1, dt * 3.5);
+      }
+
+      // Falling & floor-resting pieces (clamped strictly inside current station corridor bounds)
+      const stationMinX = this.stationIndex * STATION_SPACING + 22;
+      const stationMaxX = this.stationIndex * STATION_SPACING + W - 22;
+
+      for (const p of this.pieces) {
+        if (p.hanging) continue;
+        if (!p.grounded) {
+          p.velocity.y += 1550 * dt;
+          p.position.x += p.velocity.x * dt;
+          p.position.y += p.velocity.y * dt;
+        } else {
+          p.velocity.x *= Math.pow(0.86, dt * 60);
+          if (Math.abs(p.velocity.x) < 2) p.velocity.x = 0;
+          p.angularVelocity *= Math.pow(0.85, dt * 60);
+          p.position.x += p.velocity.x * dt;
+        }
+        p.rotation += p.angularVelocity * dt;
+
+        // Exact rotated polygon bounds collision against walls & wooden floor
+        const wpts = p.worldPoints();
+        let minX = Infinity, maxX = -Infinity, maxY = -Infinity;
+        for (const wp of wpts) {
+          if (wp.x < minX) minX = wp.x;
+          if (wp.x > maxX) maxX = wp.x;
+          if (wp.y > maxY) maxY = wp.y;
+        }
+        if (minX < stationMinX) {
+          p.position.x += (stationMinX - minX);
+          p.velocity.x = Math.abs(p.velocity.x) * 0.42;
+        }
+        if (maxX > stationMaxX) {
+          p.position.x -= (maxX - stationMaxX);
+          p.velocity.x = -Math.abs(p.velocity.x) * 0.42;
+        }
+        // Account for 3D bottom thickness so the bottom rim rests flush on the floorboard
+        const effectiveBottom = maxY + PLATE_DEPTH_Y * 0.65;
+        if (effectiveBottom > FLOOR_Y) {
+          p.position.y -= (effectiveBottom - FLOOR_Y);
+          if (!p.grounded) {
+            if (Math.abs(p.velocity.y) > 95) {
+              sfx.playThud(Math.min(1, Math.abs(p.velocity.y) / 600));
+              p.velocity.y *= -0.32;
+              this.particles.burstWorld(p.position.x, FLOOR_Y, 'rgba(235, 200, 145, 0.65)', 7, {
+                speed: 110, life: 0.38, gravity: 320, up: 65, size: 4
+              });
+            } else {
+              p.velocity.y = 0;
+              p.grounded = true;
+            }
+            p.velocity.x *= 0.68;
+            p.angularVelocity *= 0.55;
+          }
+        }
+      }
+
+      // Quick, snappy entrance settle -> ready to cut!
+      if (this.state === State.ENTER) {
+        this.enterTimer += dt;
+        const settled = Math.hypot(this.rope.vel.x, this.rope.vel.y) < 42;
+        if ((settled && this.enterTimer > 0.55) || this.enterTimer > 1.35) {
+          this.state = State.CUTTING;
+          this.updateHUDCounts();
+        }
+      }
+    }
+
+    render() {
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, W, H);
+
+      // Subtle screen shake on crisp slice
+      let shakeX = 0, shakeY = 0;
+      if (this.shake > 0) {
+        shakeX = (Math.random() - 0.5) * this.shake;
+        shakeY = (Math.random() - 0.5) * this.shake;
+      }
+
+      ctx.save();
+      ctx.translate(shakeX, shakeY);
+
+      // 1) Sunlit Infinite Wooden Corridor Background
+      this.corridor.drawBackdrop(ctx, this.cameraX);
+
+      // 2) World-space entities (translated by -cameraX)
+      ctx.save();
+      ctx.translate(-this.cameraX, 0);
+
+      // Previous station's pieces & rope (visible while gliding right!)
+      if (this.prevStationRope) {
+        const prevHang = this.prevStationPieces.some(p => p.hanging);
+        this.prevStationRope.draw(ctx, prevHang);
+      }
+      for (const p of this.prevStationPieces) p.draw(ctx);
+
+      // Live cut-target highlighting while dragging
+      const previewChords = [];
+      for (const p of this.pieces) p.isCutHighlight = false;
+      if (this.dragging && this.dragPts.length >= 2) {
+        const a = this.dragPts[0];
+        const b = this.dragPts[this.dragPts.length - 1];
+        if (Math.hypot(b.x - a.x, b.y - a.y) >= 34) {
+          for (const p of this.pieces) {
+            const hit = testFiniteSegmentOnPiece(a, b, p);
+            if (hit.hit) {
+              p.isCutHighlight = true;
+              const chords = getLineChordsInsidePoly(p.local, hit.la, hit.lb);
+              for (const [c1, c2] of chords) {
+                const r1 = rot(c1, p.rotation);
+                const r2 = rot(c2, p.rotation);
+                previewChords.push([
+                  { x: r1.x + p.position.x, y: r1.y + p.position.y },
+                  { x: r2.x + p.position.x, y: r2.y + p.position.y }
+                ]);
+              }
+            }
+          }
+        }
+      }
+
+      // Active station rope & thick 3D plates (draw floor pieces first, hanging plate on top)
+      if (this.rope) {
+        const hasHang = this.pieces.some(p => p.hanging);
+        this.rope.draw(ctx, hasHang);
+      }
+      for (const p of this.pieces) {
+        if (!p.hanging) p.draw(ctx);
+      }
+      for (const p of this.pieces) {
+        if (p.hanging) p.draw(ctx);
+      }
+
+      // Draw crisp glowing cut-preview seams STRICTLY inside the targeted plate(s)
+      if (previewChords.length > 0) {
+        ctx.save();
+        ctx.strokeStyle = '#fff9d6';
+        ctx.lineWidth = 4;
+        ctx.setLineDash([10, 7]);
+        ctx.shadowColor = '#ffd166';
+        ctx.shadowBlur = 14;
+        for (const [p1, p2] of previewChords) {
+          ctx.beginPath();
+          ctx.moveTo(p1.x, p1.y);
+          ctx.lineTo(p2.x, p2.y);
+          ctx.stroke();
+        }
+        ctx.setLineDash([]);
+        ctx.restore();
+      }
+
+      // World particles (ceramic chips, slice sparks, floor dust)
+      this.particles.drawWorld(ctx);
+
+      // Active Blade Swipe Trail
+      if (this.dragging && this.dragPts.length > 1) {
+        const a = this.dragPts[0];
+        const b = this.dragPts[this.dragPts.length - 1];
+        ctx.save();
+        // Straight taut blade guide line between start & current pointer
+        ctx.strokeStyle = 'rgba(255, 245, 200, 0.92)';
+        ctx.lineWidth = 3.5;
+        ctx.lineCap = 'round';
+        ctx.shadowColor = '#ffdf85';
+        ctx.shadowBlur = 14;
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+
+        // Small glowing endpoint rings
+        ctx.fillStyle = '#fff9df';
+        ctx.beginPath();
+        ctx.arc(a.x, a.y, 5, 0, Math.PI * 2);
+        ctx.arc(b.x, b.y, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      ctx.restore(); // end cameraX transform
+
+      // 3) Atmospheric sunlit rays & floating dust motes
+      this.corridor.drawAtmosphericLight(ctx, this.cameraX);
+
+      // 4) Screen-space celebratory confetti!
+      this.particles.drawScreen(ctx);
+
+      ctx.restore(); // end shake transform
+      ctx.restore(); // end dpr scale
+    }
+
+    loop(now) {
+      let dt = (now - this.lastTime) / 1000;
+      this.lastTime = now;
+      dt = Math.min(dt, 0.033);
+
+      this.corridor.update(dt);
+      if (this.state !== State.RESULT) {
+        this.physicsStep(dt);
+      }
+      this.particles.update(dt);
+      if (this.shake > 0) this.shake = Math.max(0, this.shake - dt * 36);
+
+      this.render();
+      requestAnimationFrame(this.loop.bind(this));
+    }
+  }
+
+  // Start the animation loop cleanly once the window has loaded
+  window.onload = function() {
+    resizeCanvas();
+    const game = new Game();
+    requestAnimationFrame(game.loop.bind(game));
+  };
+})();
+</script>
+</body>
+</html>
